@@ -1,4 +1,7 @@
 'use strict';
+// Archive season numbering starts at 1; retain source IDs for storage and imports.
+const seasonNumber = id => Number(id) - 2;
+const seasonLabel = id => 'Season ' + seasonNumber(id);
 const $=id=>document.getElementById(id);
 const cfg=window.GACHA_ADMIN_CONFIG||{};
 const configured=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.url||'')&&/^sb_publishable_/.test(cfg.publishableKey||'')&&typeof cfg.adminEmail==='string'&&cfg.adminEmail.includes('@');
@@ -21,7 +24,7 @@ async function show(data){
   cards=records.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),active:c.active,image:c.image_path||c.source_image,dropChance:c.active&&weight?Number(c.weight)/weight*100:0}));
   const backups=await api('/rest/v1/gacha_backups?season=eq.'+s.season+'&select=id,created_at&order=created_at.desc&limit=1',token);
   session=data;activeSeason=s.season;latestBackup=backups[0]||null;
-  $('active-season').textContent='Season '+s.season;
+  $('active-season').textContent=seasonLabel(s.season);
   $('sync-time').textContent=s.last_sync_at?new Date(s.last_sync_at).toLocaleString('hu-HU'):'Még nem szinkronizált';
   $('card-count').textContent=String(cards.filter(c=>c.active).length);
   $('catalog-rows').replaceChildren(...cards.map(c=>{const row=document.createElement('tr');for(const v of [c.id,c.name+(c.active?'':' (inaktív)'),'★'.repeat(c.stars),fmt(c)]){const td=document.createElement('td');td.textContent=v;row.append(td)}return row}));
@@ -51,9 +54,9 @@ $('login-form').addEventListener('submit',async e=>{
 $('logout').addEventListener('click',()=>{const token=session?.access_token;lock('Kijelentkezve.');if(token)api('/auth/v1/logout',token,{method:'POST'}).catch(()=>{});});
 function downloadJson(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function adminAction(fn){const current=session;if(!current)return;try{await authorize(current);if(session!==current)return;await fn(current.access_token,current);}catch{if(session===current)$('backup-status').textContent='A művelet nem sikerült. Ellenőrizd a kapcsolatot vagy jelentkezz be újra.';}}
-$('export').addEventListener('click',()=>adminAction(async()=>downloadJson({season:activeSeason,cards},'season-'+activeSeason+'-catalog.json')));
+$('export').addEventListener('click',()=>adminAction(async()=>downloadJson({season:activeSeason,archiveSeason:seasonNumber(activeSeason),cards},'season-'+seasonNumber(activeSeason)+'-catalog.json')));
 $('backup').addEventListener('click',async()=>{if($('backup').disabled)return;$('backup').disabled=true;await adminAction(async(token,current)=>{const season=activeSeason;const id=await api('/rest/v1/rpc/gacha_create_manual_backup',token,{method:'POST',body:JSON.stringify({p_season:season})});const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(id)+'&select=id,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');latestBackup=rows[0];$('download').disabled=false;$('backup-status').textContent='Adatbázismentés elkészült: '+new Date(latestBackup.created_at).toLocaleString('hu-HU')+' (nem StreamElements mentés).';});$('backup').disabled=!session;});
-$('download').addEventListener('click',()=>adminAction(async(token,current)=>{if(!latestBackup)return;const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(latestBackup.id)+'&select=snapshot,season,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');downloadJson(rows[0].snapshot,'season-'+rows[0].season+'-database-backup.json');}));
+$('download').addEventListener('click',()=>adminAction(async(token,current)=>{if(!latestBackup)return;const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(latestBackup.id)+'&select=snapshot,season,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');downloadJson(rows[0].snapshot,'season-'+seasonNumber(rows[0].season)+'-database-backup.json');}));
 
 $('collection-file').addEventListener('change',()=>{$('import-collections').disabled=!session||!$('collection-file').files.length;});
 $('import-collections').addEventListener('click',async()=>{
@@ -66,7 +69,7 @@ $('import-collections').addEventListener('click',async()=>{
   const revealed=data.revealedCardsByUser,counts=data.revealedCountsByUser;
   if(!revealed||!counts||Array.isArray(revealed)||Array.isArray(counts)||typeof revealed!=='object'||typeof counts!=='object')throw Error('Mindkét store-térkép szükséges.');
   if(!Object.keys(revealed).length&&!Object.keys(counts).length)throw Error('Üres mentés nem importálható.');
-  if(!confirm('A Season '+activeSeason+' teljes gyűjteményét importálod. A rendszer megőrzi az előző mentést, és gyanús adatvesztés esetén megszakítja. Folytatod?'))return;
+  if(!confirm('A '+seasonLabel(activeSeason)+' teljes gyűjteményét importálod. A rendszer megőrzi az előző mentést, és gyanús adatvesztés esetén megszakítja. Folytatod?'))return;
   await authorize(current);if(session!==current)return;
   status.textContent='Konvertálás és ellenőrzés…';
   const result=await api('/rest/v1/rpc/gacha_import_collections',current.access_token,{method:'POST',body:JSON.stringify({p_season:activeSeason,p_revealed:revealed,p_counts:counts})});
@@ -130,7 +133,7 @@ $('bridge-receive').addEventListener('click',async()=>{
   const row=list[0];if(!row?.payload){status.textContent='Még nincs beérkezett adat. Először küldd át a widgetből.';return;}
   const cards=row.payload.revealedCardsByUser,counts=row.payload.revealedCountsByUser;
   const users=new Set([...Object.keys(cards),...Object.keys(counts)]).size;
-  if(!confirm(users+' felhasználó adatai érkeztek a Season '+season+' szezonhoz. Importálod és közzéteszed a gyűjteményeket?'))return;
+  if(!confirm(users+' felhasználó adatai érkeztek a '+seasonLabel(season)+' szezonhoz. Importálod és közzéteszed a gyűjteményeket?'))return;
   status.textContent='Importálás és ellenőrzés…';
   const result=await api('/rest/v1/rpc/gacha_import_collections',current.access_token,{method:'POST',body:JSON.stringify({p_season:season,p_revealed:cards,p_counts:counts})});
   if(session!==current)return;

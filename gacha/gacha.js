@@ -1,4 +1,7 @@
 'use strict';
+// Archive season numbering starts at 1; retain source IDs for storage and imports.
+const seasonNumber = id => Number(id) - 2;
+const seasonLabel = id => 'Season ' + seasonNumber(id);
 const pages = {cards:'Card Database',seasons:'Season Archive',leaderboard:'Leaderboard',collectors:'Collectors'};
 let lastView = null;
 const mobileLayout = matchMedia('(max-width:760px)');
@@ -92,11 +95,11 @@ function initSeasons(){
   const entries=$('season-list');entries.replaceChildren();
   for(const season of seasons){
     for(const select of [cardSeason,leaderSeason]){
-      const option=element('option','','Season '+season);option.value=String(season);select.append(option);
+      const option=element('option','',seasonLabel(season));option.value=String(season);select.append(option);
     }
     const row=element('article','season-entry');
-    const number=element('span','season-number',String(season).padStart(2,'0'));
-    const title=element('h3','','Season '+season);
+    const number=element('span','season-number',String(seasonNumber(season)).padStart(2,'0'));
+    const title=element('h3','',seasonLabel(season));
     const link=element('a','button','Kártyák ›');link.href='#cards';
     link.addEventListener('click',()=>{mode.value='cards';query.value='';query.placeholder='Kártyanév vagy azonosító…';cardSeason.value=String(season);star.value='all';searchChanged()});
     row.append(number,title,link);entries.append(row);
@@ -176,7 +179,7 @@ function selectCard(card) {
   $('detail-name').textContent=card.name;
   $('detail-description').textContent=card.description||'';
   $('detail-rarity').textContent='★'.repeat(card.stars);
-  $('detail-season').textContent=card.preview?'Teszt':String(card.season);
+  $('detail-season').textContent=card.preview?'Teszt':String(seasonNumber(card.season));
   $('detail-id').textContent=card.preview?'—':String(card.id);
   $('detail-drop').textContent=Number.isFinite(card.dropChance)?card.dropChance.toLocaleString('hu-HU',{minimumFractionDigits:3,maximumFractionDigits:3})+'%':'—';
   for(const node of $('card-gallery').children)node.setAttribute('aria-pressed',String(node.dataset.cardId===String(card.season??'preview')+':'+String(card.id)));
@@ -210,7 +213,7 @@ function renderLeaders(){
   const tbody=$('leader-rows');tbody.replaceChildren();
   $('leader-count').textContent=collectors.length?filtered.length+' találat':'Nincs importálva';
   if(!filtered.length){const tr=element('tr'),td=element('td','table-empty',collectors.length?'Nincs találat.':'Még nincs importált adat.');td.colSpan=6;tr.append(td);tbody.append(tr)}
-  for(const {c,rank} of filtered){const tr=element('tr');for(const v of [rank,c.name,'Season '+c.season,c.total,c.unique,c.completion==null?'—':c.completion+'%'])tr.append(element('td','',String(v??'—')));tbody.append(tr)}
+  for(const {c,rank} of filtered){const tr=element('tr');for(const v of [rank,c.name,seasonLabel(c.season),c.total,c.unique,c.completion==null?'—':c.completion+'%'])tr.append(element('td','',String(v??'—')));tbody.append(tr)}
   const list=$('collector-list');list.replaceChildren();
   const people=new Map();
   for(const c of collectors){if(q&&!normalize(c.name).includes(q))continue;const id=String(c.id??normalize(c.name));if(!people.has(id)||people.get(id).season<c.season)people.set(id,c)}

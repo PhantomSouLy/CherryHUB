@@ -1,5 +1,5 @@
 # Gacha Archive – UI / rarity foundation
-Standalone static page at /gacha/. Season 3 is the first archive. No homepage changes, credentials, Supabase calls or StreamElements integration.
+Standalone static page at /gacha/. Season 1 is the first public archive (internal source season ID 3). Public season labels are source ID minus 2, including future seasons. Database keys, raw backups and image manifest paths intentionally keep their original source IDs. No homepage changes, credentials, Supabase calls or StreamElements integration.
 - catalog.js: empty real card and collector arrays. Public safe records only.
 - Six explicitly labeled preview cards demonstrate stars and effects; they are not real cards, never included in ranking/search.
 - Cards: images in assets/cards/; CSS frame and stars are separate. 1–3 plain, 4 yellow glow, 5 white glow, 6 purple hologram. Mouse hover and touch drag tilt the complete rigid card (frame, stars and foil together); the artwork independently counter-rotates and shifts behind the frame. The stable button hitbox avoids transform feedback. On touch, drag anywhere on the card; scroll outside cards. Reduced motion respected.
