@@ -1,0 +1,405 @@
+{
+  "cards": {
+    "3:001": {
+      "bytes": 54870,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/001.webp",
+      "sha256": "5ec2dac0413ea502474f1e1b1effd925520929d9f151ca53fb009bc4e916c0b5",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcpqb5typfxnvchfbyry4.png",
+      "width": 288
+    },
+    "3:002": {
+      "bytes": 37522,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/002.webp",
+      "sha256": "fab5e133a50a6fd4cacfdd58d0953d6c5668138f6d039c7b764ff7c496ffdbf6",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcpx6ts15ve3g67qs4zns.png",
+      "width": 288
+    },
+    "3:003": {
+      "bytes": 41034,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/003.webp",
+      "sha256": "dfe693605f4b03f8c918a8e475469ff5b8eb2c8b8db3b3d9a938dd81ae4e94e4",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcpv3j5jsbzp92j1xwq20.png",
+      "width": 288
+    },
+    "3:004": {
+      "bytes": 30476,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/004.webp",
+      "sha256": "1bf9a1f1911530accd1637e09daa85ea8be50d3a5d4e6477f2654da435972a47",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcpk7e7gkhdvktcws289k.png",
+      "width": 288
+    },
+    "3:005": {
+      "bytes": 20652,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/005.webp",
+      "sha256": "7dbc4e67b8a5fb76b24ee2f56e93a047f518d9facbc219835e6739a54462d6f8",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcph132586pt4dpk0a8s8.png",
+      "width": 288
+    },
+    "3:006": {
+      "bytes": 39864,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/006.webp",
+      "sha256": "1bdd2ec1fd6b78abe3f6d47f9a3696dc6bff267dcbb0df7961eea25223344fa8",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcp2q8bca3sj2r9nt4dp9.png",
+      "width": 288
+    },
+    "3:007": {
+      "bytes": 30764,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/007.webp",
+      "sha256": "efa42459947fd3d1c165ca411c2eea3b26163d047e1976cc1cf4c81591c06c19",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcpag16epks6h96gy3c72.png",
+      "width": 288
+    },
+    "3:008": {
+      "bytes": 40432,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/008.webp",
+      "sha256": "d2d6a69d176da9a1f20bd3e7a0cb90d9cb37331efb3e5eb0a34146203d9712b5",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcp1h0xcse0dhpxq1f90e.png",
+      "width": 288
+    },
+    "3:009": {
+      "bytes": 32308,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/009.webp",
+      "sha256": "1764e6dccbff0f8f29bdf6f166cea0189536c401beac2dd050bf4d31707b3be2",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcnz45xrv5gwme3hg2r72.png",
+      "width": 288
+    },
+    "3:010": {
+      "bytes": 36298,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/010.webp",
+      "sha256": "5e99e36557ffede22aa1ef8db00fb9ee881982c8136aacdcccdd7e1b445f3a90",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcnv2r2sae5syt7txvbn3.png",
+      "width": 288
+    },
+    "3:011": {
+      "bytes": 42840,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/011.webp",
+      "sha256": "70948d30330671d3ee02d41285ca15ee1b062055b8b67d1fe686fd8dc1dbac0d",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcnsrnzmxtrg6tss221yw.png",
+      "width": 288
+    },
+    "3:012": {
+      "bytes": 51518,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/012.webp",
+      "sha256": "cc66f0596cb4664afa79860ca53bd9936b68a94b18b90f53712359b3b6fc7a1f",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcnrfdqrzg191f36vepa0.png",
+      "width": 288
+    },
+    "3:013": {
+      "bytes": 51946,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/013.webp",
+      "sha256": "9e2c36a9fd4c15888b38825d348a529cf7f0be4a991e780bc1d0a5b86746aa04",
+      "source": "https://cdn.streamelements.com/uploads/01m2rbcnmvwwr9mqnkq4r8aewm.png",
+      "width": 288
+    },
+    "3:014": {
+      "bytes": 45070,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/014.webp",
+      "sha256": "4ad513872cf64d56417b51445322d3d5a216889c4ae749f4782bee34da289ff3",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc33gdpd212mxpasvnpamt.png",
+      "width": 288
+    },
+    "3:015": {
+      "bytes": 46598,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/015.webp",
+      "sha256": "cb356176cff93721c477be4a31c3ad57f7fdaa4985b99cb4149b4c7a8db3eb29",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc33fabn57byvpeg964bfr.png",
+      "width": 288
+    },
+    "3:016": {
+      "bytes": 46548,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/016.webp",
+      "sha256": "6ecf3225df62853cd64ade13c8b45a662af0c6e9383f5e029790dcfeac9764d0",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc33kyw7aapqcfjfevyhcw.png",
+      "width": 288
+    },
+    "3:017": {
+      "bytes": 42574,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/017.webp",
+      "sha256": "4197cc1b1d0a0af7f67810681bad2882063d6a23828ab4db1c67b4fcac2b6d42",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc33mpmwxdmr0ynqmn8v21.png",
+      "width": 288
+    },
+    "3:018": {
+      "bytes": 43224,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/018.webp",
+      "sha256": "a6c9a2bc38f643cfb051eb6ef92d680843e0bebbf5fcf27c66e37e292b8b0ca9",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc33t0zg0nybrjkf56p0em.png",
+      "width": 288
+    },
+    "3:019": {
+      "bytes": 33924,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/019.webp",
+      "sha256": "ff920d4f5caae987dca9562918c79d2fe4fa6447063419ad5266b830f952244c",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc33rzah2a3z2ez5jftxsv.png",
+      "width": 288
+    },
+    "3:020": {
+      "bytes": 54132,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/020.webp",
+      "sha256": "0a3118f5d2b2ecfd7d2680979c6fff2c956a1da8fd7155ba471c30c781d0f154",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc33ng4wx0pkxprp8q1qc2.png",
+      "width": 288
+    },
+    "3:021": {
+      "bytes": 47612,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/021.webp",
+      "sha256": "8aff6633a22151d0b3db902216877f3341cb1e0ec431b286b51ea506bacd35ef",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc3454s73bgwjqnrjnm5v8.png",
+      "width": 288
+    },
+    "3:022": {
+      "bytes": 31202,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/022.webp",
+      "sha256": "654fa6d0a5e00734b701783c0f513a735f66ea17d475980ebca9f75a77dfd9f5",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc34awxa9gpq0pptzqqffh.png",
+      "width": 288
+    },
+    "3:023": {
+      "bytes": 55818,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/023.webp",
+      "sha256": "80c1fe79a4634baf822880327e5c698aa6582b226a9c56ac24aff79a3bc81dcb",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc34fhpz3t86b9yygdfz68.png",
+      "width": 288
+    },
+    "3:024": {
+      "bytes": 49400,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/024.webp",
+      "sha256": "aa85851d9fabc125e78a3641eb8b8b817ef9a2fac53056d162e789974954bd81",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc34k2nmrh1mts7q0er8r6.png",
+      "width": 288
+    },
+    "3:025": {
+      "bytes": 51894,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/025.webp",
+      "sha256": "83329a8efbd2d0dd094dc373b621a4d2cf825cb1582cdc915b947fe404c221a5",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc34rvqs79gwqzvxkwvy76.png",
+      "width": 288
+    },
+    "3:026": {
+      "bytes": 15818,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/026.webp",
+      "sha256": "9ed9bfbce0670b515f747f255c8fa9c82a72e3dea99970d1fd473cc7ca59ea2b",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc978y8w6wf9sf4azkb3bg.png",
+      "width": 288
+    },
+    "3:027": {
+      "bytes": 18424,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/027.webp",
+      "sha256": "2d57ca3fd74865bee89a847b1ad2fae8e9d469a5a768a504755c7ccbb8f251c5",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc97cfszf073n276hkds6n.png",
+      "width": 288
+    },
+    "3:028": {
+      "bytes": 28020,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/028.webp",
+      "sha256": "b1b63601cd2937679d326a6ebd67cf774d083459866742720128c4c57ea09d57",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc97gkxhfe7hqkz4cr12v9.png",
+      "width": 288
+    },
+    "3:029": {
+      "bytes": 69280,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/029.webp",
+      "sha256": "a8bd9148aa1c787fc90a4bfb7f6c7a2f9d0177fba6db766cf27a0023ec5f2240",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc97bk7jzttrdvx4jx0j2m.png",
+      "width": 384
+    },
+    "3:030": {
+      "bytes": 38862,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/030.webp",
+      "sha256": "e2e3c8513fcd3c7d7e279c40be15adc6e6dc38fa37200ff44f10d73eda30b3a4",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc97f61jhsrs9dy92zkny5.png",
+      "width": 288
+    },
+    "3:031": {
+      "bytes": 54504,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/031.webp",
+      "sha256": "87d848cc6d0b116270ea510ec4864522049bc33a1155d9988fd5f6ae60320495",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc97qn01m62dq2v6h3wqjj.png",
+      "width": 288
+    },
+    "3:032": {
+      "bytes": 20730,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/032.webp",
+      "sha256": "236164bbbbfd314a0fa4e20c4ccffa318553ec65bdf98f0a1533079ae6ada8f4",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc97saym3dtymt4sgysqs6.png",
+      "width": 288
+    },
+    "3:033": {
+      "bytes": 21784,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/033.webp",
+      "sha256": "3cbdef7c1cb8151d9ff1aed7fbdfef9fdc461186b48ff779a1d0ccf8279472ff",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc9820gpdwbkhyredvb106.png",
+      "width": 288
+    },
+    "3:034": {
+      "bytes": 33216,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/034.webp",
+      "sha256": "fae1d05148fe88ad24a7091cb6ed537c89d9cb5ec9bffd2b10eeb09d6798cff9",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc989dwvg6pdx9pxsr2dcg.png",
+      "width": 288
+    },
+    "3:035": {
+      "bytes": 24330,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/035.webp",
+      "sha256": "3f48e2f60c5cda41c9b0873428ab305c309494bb1b70b4537aef2267acc88d3d",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc98m4faw7e3bx5ah5r4eh.png",
+      "width": 288
+    },
+    "3:036": {
+      "bytes": 31570,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/036.webp",
+      "sha256": "3442dbdcf7e6a0d62b66f3065b2564580ea52158dce340cc73ccb294404e5e02",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc98qr7sapyg1c6a6vjjgn.png",
+      "width": 288
+    },
+    "3:037": {
+      "bytes": 39994,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/037.webp",
+      "sha256": "8c2085e519d02253be09a7e1dad41f6c6cc30bb6755e9b34c8a8a9026e0aef2c",
+      "source": "https://cdn.streamelements.com/uploads/01m2rc98wdxmk8n0vqyag7q0px.png",
+      "width": 288
+    },
+    "3:038": {
+      "bytes": 47708,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/038.webp",
+      "sha256": "64807d33deefc39c794c599a72267721966e85446cd7097b954d3ed3cdaf6492",
+      "source": "https://cdn.streamelements.com/uploads/01m2rch4sypsxqbt2spt016n73.png",
+      "width": 288
+    },
+    "3:039": {
+      "bytes": 61122,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/039.webp",
+      "sha256": "f64f76b963527d73f237bee75bd658d6d0d9154e1700e55d4993d2439cb08664",
+      "source": "https://cdn.streamelements.com/uploads/01m2rch4w8ek8n7wesmkw0k6fs.png",
+      "width": 288
+    },
+    "3:040": {
+      "bytes": 52138,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/040.webp",
+      "sha256": "79c656f8483ebe586c4bf02fd1c2accda00aeeb7dc1075f1d02ba0a11b2ccd67",
+      "source": "https://cdn.streamelements.com/uploads/01m2rch4zb3r7360311sbst2as.png",
+      "width": 288
+    },
+    "3:041": {
+      "bytes": 38036,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/041.webp",
+      "sha256": "8e8f5332730a1d2fac0879f35cf28d55f142ffb1f613a24957171a75d7bf901f",
+      "source": "https://cdn.streamelements.com/uploads/01m2rch52n8rdgazgj0hn97c1v.png",
+      "width": 288
+    },
+    "3:042": {
+      "bytes": 40486,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/042.webp",
+      "sha256": "7ec8d6b0eb70d2d0ac5b2a30662098dd7fd689f5df7e500de0ae25cb8b2457d1",
+      "source": "https://cdn.streamelements.com/uploads/01m2rch572xn2yndwkmtzf9kq8.png",
+      "width": 288
+    },
+    "3:043": {
+      "bytes": 42268,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/043.webp",
+      "sha256": "751ca684b0dbae2405c1888c694c89a0080a48c23c87ff45ed0e5ee45851d109",
+      "source": "https://cdn.streamelements.com/uploads/01m2rch59nrtq1qzgkd902zn3r.png",
+      "width": 288
+    },
+    "3:044": {
+      "bytes": 49614,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/044.webp",
+      "sha256": "d5a73588f2c07ae74473e9bd6367c666af6c5a5d2b5a63582da2c81d1c5c6c05",
+      "source": "https://cdn.streamelements.com/uploads/01m2rch5b3w081v753cg0amy8z.png",
+      "width": 288
+    },
+    "3:045": {
+      "bytes": 50898,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/045.webp",
+      "sha256": "2d1ea8b57c5cbf89ec2ea486ccfe101fb831fb80ad99d1698e3b01b3f2da10b3",
+      "source": "https://cdn.streamelements.com/uploads/01m2rcnrndh6dg85bs1pkh73q4.png",
+      "width": 288
+    },
+    "3:046": {
+      "bytes": 52812,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/046.webp",
+      "sha256": "d866caaa5b4ff6fe91d8e2b81b70f6b6a563d748d2b5998527e5ae1f506466bd",
+      "source": "https://cdn.streamelements.com/uploads/01m2rcnrqs2gqcjgcppfp613nd.png",
+      "width": 288
+    },
+    "3:047": {
+      "bytes": 46920,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/047.webp",
+      "sha256": "0d7a623afc5cdf60b2c2d2f02832e9d15301398541f251d8df3b2d48ef606deb",
+      "source": "https://cdn.streamelements.com/uploads/01m2rcnrxsjr5cp8d0vt2ehgft.png",
+      "width": 288
+    },
+    "3:048": {
+      "bytes": 42864,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/048.webp",
+      "sha256": "dea25fe98ceaa35f3e13317e5834831f4b79bfebb29ec410fce4fd0fbcf0ff7e",
+      "source": "https://cdn.streamelements.com/uploads/01m2rcnrtrpwtkvktt9z927911.png",
+      "width": 288
+    },
+    "3:049": {
+      "bytes": 49648,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/049.webp",
+      "sha256": "8ac68db08055c2ecfe500ffba931ac6f254b74b5d623056609f988d335965df4",
+      "source": "https://cdn.streamelements.com/uploads/01m2rcns228ee8re8p6wrkyfvs.png",
+      "width": 288
+    },
+    "3:050": {
+      "bytes": 54446,
+      "height": 512,
+      "path": "/gacha/assets/cards/season-3/050.webp",
+      "sha256": "433c69145a6c13b245af52a9c171693989b177bffa5b3495e25eae4afc341958",
+      "source": "https://cdn.streamelements.com/uploads/01m2rcns2fw57pxz2fm7ebjemg.png",
+      "width": 288
+    }
+  },
+  "version": 1
+}
