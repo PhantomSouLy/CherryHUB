@@ -34,8 +34,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
-    text = (GACHA / "catalog.js").read_text()
-    catalog = json.loads(text.split("window.CHERRY_GACHA = ", 1)[1].strip().rstrip(";"))
+    # Query only the active public season. Archived seasons are never regenerated.
+    config = json.loads((GACHA / "admin/config.js").read_text().split("window.GACHA_ADMIN_CONFIG = ", 1)[1].strip().rstrip(";"))
+    base = config["url"]
+    if base != "https://ejejmzcasgmkzuhygmoe.supabase.co":
+        raise ValueError("Unexpected project")
+    def read_api(path):
+        req = urllib.request.Request(base + "/rest/v1/" + path, headers={"apikey": config["publishableKey"], "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as response:
+            return json.load(response)
+    seasons = read_api("gacha_seasons?status=eq.active&select=season")
+    if len(seasons) != 1:
+        print("No active season; keeping all archived images.")
+        return
+    season_id = int(seasons[0]["season"])
+    records = read_api(f"gacha_cards?season=eq.{season_id}&active=eq.true&select=season,card_id,source_image&order=card_id.asc")
+    catalog = {"cards": [{"season": c["season"], "id": c["card_id"], "image": c["source_image"]} for c in records]}
     previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"cards": {}}
     entries = dict(previous.get("cards", {}))
     pending = {}
@@ -52,7 +66,7 @@ def main():
         rel = f"assets/cards/season-{season}/{number:03d}.webp"
         target = GACHA / rel
         old = entries.get(key, {})
-        if not args.refresh and old.get("source") == source and old.get("path") == "/gacha/" + rel and target.is_file() and sha(target.read_bytes()) == old.get("sha256"):
+        if old.get("source") == source and old.get("path") == "/gacha/" + rel and target.is_file() and sha(target.read_bytes()) == old.get("sha256"):
             continue
         req = urllib.request.Request(source, headers={"User-Agent": "CherryHUB-Gacha-Archive/1.0"})
         with urllib.request.urlopen(req, timeout=30) as response:

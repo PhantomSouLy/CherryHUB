@@ -251,10 +251,10 @@ async function refreshPublicCatalog(){
   const sums=new Map();for(const c of cc)sums.set(c.season,(sums.get(c.season)||0)+Number(c.weight));
   const next=cc.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),image:localImagePath(manifest?.cards?.[c.season+':'+String(c.card_id).padStart(3,'0')],c)||c.image_path||c.source_image,thumbnail:c.thumbnail_path||null,dropChance:sums.get(c.season)?Number(c.weight)/sums.get(c.season)*100:0}));
   if(next.some(c=>!c.image||!Number.isInteger(c.stars)||!Number.isFinite(c.dropChance)))throw Error('Invalid catalog');
-  const oldCard=cardSeason.value,oldLeader=leaderSeason.value,oldSelected=selected;
+  const oldCard=cardSeason.value,oldLeader=leaderSeason.value,oldSelected=selected,firstLoad=!catalogFetchedAt;
   if(Array.isArray(ranks)&&ranks.length<1000)collectors.splice(0,collectors.length,...ranks.map(r=>({id:r.username,name:r.display_name,season:r.season,total:Number(r.total),unique:Number(r.unique_cards),completion:Number(r.completion),rank:Number(r.rank),rarity:[r.stars1,r.stars2,r.stars3,r.stars4,r.stars5,r.stars6].map(Number)})));
   cards.splice(0,cards.length,...next);seasons.splice(0,seasons.length,...ss.map(s=>s.season));
-  initSeasons();if(oldCard==='all'||seasons.includes(Number(oldCard)))cardSeason.value=oldCard;if(seasons.includes(Number(oldLeader)))leaderSeason.value=oldLeader;
+  initSeasons();if(oldCard==='all'||seasons.includes(Number(oldCard)))cardSeason.value=oldCard;if(!firstLoad&&seasons.includes(Number(oldLeader)))leaderSeason.value=oldLeader;else if(ss.some(s=>s.status==='active'))leaderSeason.value=String(ss.find(s=>s.status==='active').season);
   selected=oldSelected?cards.find(c=>c.season===oldSelected.season&&c.id===oldSelected.id)||null:null;
   renderCards();renderLeaders();catalogFetchedAt=Date.now();
  }catch{/* Keep the last known catalog. Never replace it with an empty result. */}finally{catalogLoading=false;}

@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const cfg=window.GACHA_ADMIN_CONFIG||{};
 const configured=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.url||'')&&/^sb_publishable_/.test(cfg.publishableKey||'')&&typeof cfg.adminEmail==='string'&&cfg.adminEmail.includes('@');
 let session=null;
-let cards=[],activeSeason=null,latestBackup=null;
+let cards=[],activeSeason=null,latestBackup=null,seasonStatus=null;
 const loginStatus=$('login-status');
 const fmt=c=>Number.isFinite(c.dropChance)?c.dropChance.toLocaleString('hu-HU',{minimumFractionDigits:3,maximumFractionDigits:3})+'%':'—';
 async function api(path,token,options={}){
@@ -14,24 +14,24 @@ async function api(path,token,options={}){
   if(!res.ok){const err=Error('Request rejected');err.status=res.status;throw err;}
   const body=await res.text();return body?JSON.parse(body):null;
 }
-function lock(message){session=null;$('auto-code').value='';$('auto-code').type='password';$('auto-copy').disabled=true;$('auto-status').textContent='';$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
+function lock(message){session=null;seasonStatus=null;$('season-catalog-text').value='';$('season-catalog-file').value='';$('season-message').textContent='';$('final-backups').replaceChildren();$('pause-confirm').checked=false;$('reset-confirm').checked=false;$('auto-code').value='';$('auto-code').type='password';$('auto-copy').disabled=true;$('auto-status').textContent='';$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
 async function show(data){
   const token=data.access_token;
-  const seasons=await api('/rest/v1/gacha_seasons?status=eq.active&select=season,title,last_sync_at',token);
-  const s=seasons[0];if(!s)throw Error('No active season');
+  const seasons=await api('/rest/v1/gacha_seasons?status=in.(active,draft)&select=season,title,last_sync_at,status&order=season.desc',token);
+  const s=seasons.find(x=>x.status==='active')||seasons.find(x=>x.status==='draft');if(!s)throw Error('No active season');
   const records=await api('/rest/v1/gacha_cards?season=eq.'+s.season+'&select=*&order=card_id.asc',token);
   const weight=records.filter(c=>c.active).reduce((sum,c)=>sum+Number(c.weight),0);
   cards=records.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),active:c.active,image:c.image_path||c.source_image,dropChance:c.active&&weight?Number(c.weight)/weight*100:0}));
   const backups=await api('/rest/v1/gacha_backups?season=eq.'+s.season+'&select=id,created_at&order=created_at.desc&limit=1',token);
-  session=data;activeSeason=s.season;latestBackup=backups[0]||null;
-  $('active-season').textContent=seasonLabel(s.season);
+  session=data;activeSeason=s.season;seasonStatus=s.status;latestBackup=backups[0]||null;
+  $('active-season').textContent=seasonLabel(s.season)+(s.status==='draft'?' · Előkészítés':'');
   $('sync-time').textContent=s.last_sync_at?new Date(s.last_sync_at).toLocaleString('hu-HU'):'Még nem szinkronizált';
   $('card-count').textContent=String(cards.filter(c=>c.active).length);
   $('catalog-rows').replaceChildren(...cards.map(c=>{const row=document.createElement('tr');for(const v of [c.id,c.name+(c.active?'':' (inaktív)'),'★'.repeat(c.stars),fmt(c)]){const td=document.createElement('td');td.textContent=v;row.append(td)}return row}));
-  $('backup').disabled=false;$('download').disabled=!latestBackup;
+  $('backup').disabled=s.status!=='active';$('download').disabled=!latestBackup;
   $('backup-status').textContent=latestBackup?'Utolsó adatbázismentés: '+new Date(latestBackup.created_at).toLocaleString('hu-HU'):'Még nincs adatbázismentés.';
   $('login').hidden=true;$('dashboard').hidden=false;
-  refreshAutoStatus().catch(()=>{});
+  refreshAutoStatus().catch(()=>{});renderSeasonManager(s);refreshFinalBackups().catch(()=>{$('final-backups').textContent='A végleges mentések listája nem elérhető.';});
 }
 async function authorize(data){
   if(!data?.access_token||!data?.user?.id)throw Error('Invalid session');
@@ -56,13 +56,13 @@ $('logout').addEventListener('click',()=>{const token=session?.access_token;lock
 function downloadJson(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function adminAction(fn){const current=session;if(!current)return;try{await authorize(current);if(session!==current)return;await fn(current.access_token,current);}catch{if(session===current)$('backup-status').textContent='A művelet nem sikerült. Ellenőrizd a kapcsolatot vagy jelentkezz be újra.';}}
 $('export').addEventListener('click',()=>adminAction(async()=>downloadJson({season:activeSeason,archiveSeason:seasonNumber(activeSeason),cards},'season-'+seasonNumber(activeSeason)+'-catalog.json')));
-$('backup').addEventListener('click',async()=>{if($('backup').disabled)return;$('backup').disabled=true;await adminAction(async(token,current)=>{const season=activeSeason;const id=await api('/rest/v1/rpc/gacha_create_manual_backup',token,{method:'POST',body:JSON.stringify({p_season:season})});const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(id)+'&select=id,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');latestBackup=rows[0];$('download').disabled=false;$('backup-status').textContent='Adatbázismentés elkészült: '+new Date(latestBackup.created_at).toLocaleString('hu-HU')+' (nem StreamElements mentés).';});$('backup').disabled=!session;});
+$('backup').addEventListener('click',async()=>{if($('backup').disabled)return;$('backup').disabled=true;await adminAction(async(token,current)=>{const season=activeSeason;const id=await api('/rest/v1/rpc/gacha_create_manual_backup',token,{method:'POST',body:JSON.stringify({p_season:season})});const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(id)+'&select=id,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');latestBackup=rows[0];$('download').disabled=false;$('backup-status').textContent='Adatbázismentés elkészült: '+new Date(latestBackup.created_at).toLocaleString('hu-HU')+' (nem StreamElements mentés).';});$('backup').disabled=!session||seasonStatus!=='active';});
 $('download').addEventListener('click',()=>adminAction(async(token,current)=>{if(!latestBackup)return;const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(latestBackup.id)+'&select=snapshot,season,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');downloadJson(rows[0].snapshot,'season-'+seasonNumber(rows[0].season)+'-database-backup.json');}));
 
-$('collection-file').addEventListener('change',()=>{$('import-collections').disabled=!session||!$('collection-file').files.length;});
+$('collection-file').addEventListener('change',()=>{$('import-collections').disabled=!session||seasonStatus!=='active'||!$('collection-file').files.length;});
 $('import-collections').addEventListener('click',async()=>{
  const current=session,file=$('collection-file').files[0],status=$('collection-status');
- if(!current||!file||$('import-collections').disabled)return;
+ if(!current||seasonStatus!=='active'||!file||$('import-collections').disabled)return;
  $('import-collections').disabled=true;
  try{
   if(file.size>10000000)throw Error('Túl nagy JSON fájl.');
@@ -175,3 +175,88 @@ $('auto-disable').addEventListener('click',async()=>{
  const current=session;if(!current||!confirm('Leállítod az automatikus szinkronizálást?'))return;
  try{await authorize(current);if(session!==current)return;await api('/rest/v1/rpc/gacha_auto_disable',current.access_token,{method:'POST',body:JSON.stringify({p_season:activeSeason})});if(session!==current)return;$('auto-code').value='';$('auto-copy').disabled=true;await refreshAutoStatus();}catch{$('auto-status').textContent='Leállítás sikertelen.';}
 });
+
+const seasonErrors={fresh_sync_required:'Először készíts friss, sikeres StreamElements mentést (15 percen belüli).',matching_raw_snapshot_required:'A legutóbbi nyers mentés nem egyezik a kollekciókkal. Szinkronizálj újra.',image_archive_incomplete:'Hiányzik legalább egy archivált kép. Futtasd a GitHub képkonvertálót.',image_manifest_missing:'A GitHub képmanifest nem elérhető.',season_number_already_used_or_not_forward:'Csak új, nagyobb szezon szám adható meg.',invalid_new_season:'Érvénytelen szezon szám vagy név.',empty_collection:'Üres szezon nem zárható le.',catalog_required:'Előbb importáld az új kártyakatalógust.',invalid_card:'Érvénytelen kártyaadat.',invalid_catalog_size:'1–51 kártya szükséges.',no_drawable_cards:'Legalább egy sorsolható kártya kell.',draft_required:'A szezon már nem előkészítés alatt áll.',operation_rejected:'A szerver elutasította a műveletet. Nem történt részleges szezonváltás.'};
+function renderSeasonManager(s){
+ const draft=s.status==='draft';
+ $('season-state').textContent=seasonLabel(s.season)+' · '+s.title+' · '+(draft?'Előkészítés':'Aktív');
+ $('season-rollover').hidden=draft;$('season-draft').hidden=!draft;
+ $('next-number').min=String(seasonNumber(s.season)+1);$('next-number').value=String(seasonNumber(s.season)+1);
+ $('pause-confirm').checked=false;$('reset-confirm').checked=false;
+ for(const id of ['auto-create','bridge-create','bridge-receive','auto-disable','backup'])$(id).disabled=draft;
+ $('import-collections').disabled=draft||!$('collection-file').files.length;
+ $('season-activate').disabled=!draft||!cards.some(c=>c.active&&c.weight>0);
+}
+async function seasonCall(current,data){
+ const response=await fetch(cfg.url+'/functions/v1/gacha-season-management',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+current.access_token,'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
+ const r=await response.json();
+ if(!response.ok||!r.ok)throw Error(seasonErrors[r.error]||'A művelet nem sikerült. Ellenőrizd az állapotot, mielőtt újra próbálod.');
+ return r.result;
+}
+async function refreshFinalBackups(){
+ const current=session;if(!current)return;
+ const rows=await api('/rest/v1/gacha_backups?kind=eq.final&select=id,season,created_at&order=season.desc',current.access_token);
+ if(session!==current)return;
+ const host=$('final-backups');host.replaceChildren();
+ if(!rows.length){host.textContent='Még nincs lezárt szezon.';return;}
+ for(const r of rows){
+  const button=document.createElement('button');button.className='button';button.type='button';
+  button.textContent=seasonLabel(r.season)+' · Final backup JSON';
+  button.onclick=()=>adminAction(async(token,who)=>{const a=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(r.id)+'&select=snapshot',token);if(session===who&&a[0])downloadJson(a[0].snapshot,'season-'+seasonNumber(r.season)+'-final-backup.json');});
+  host.append(button);
+ }
+}
+async function runSeasonAction(id,fn){
+ const current=session,button=$(id),status=$('season-message');if(!current||button.disabled)return;
+ button.disabled=true;try{await authorize(current);if(session!==current)return;await fn(current,status);}catch(e){if(session===current)status.textContent=e.message||'Sikertelen művelet.';}finally{if(session===current)button.disabled=id==='season-activate'&&(!cards.some(c=>c.active&&c.weight>0)||seasonStatus!=='draft');}
+}
+$('season-finalize').addEventListener('click',()=>runSeasonAction('season-finalize',async(current,status)=>{
+ if(seasonStatus!=='active'||!$('pause-confirm').checked)throw Error('Erősítsd meg, hogy a húzások leálltak és még nem volt reset.');
+ const number=Number($('next-number').value),title=$('next-title').value.trim(),old=activeSeason;
+ if(!Number.isInteger(number)||number<=seasonNumber(old)||number>9999||!title||title.length>100)throw Error('Adj meg nagyobb, egész szezon számot és kollekciónevet.');
+ if(!confirm(seasonLabel(old)+' végleges mentése és lezárása, majd Season '+number+' előkészítése. A lezárás nem visszavonható. Folytatod?'))return;
+ status.textContent='Végleges mentés és archiválás…';
+ const r=await seasonCall(current,{action:'rollover',season:old,number,title,confirm:true});
+ if(session!==current)return;
+ $('auto-code').value='';$('auto-copy').disabled=true;$('bridge-code').value='';$('bridge-copy').disabled=true;
+ status.textContent='Lezárva: '+r.users+' gyűjtő, '+r.total+' kártya. Season '+r.new_season+' előkészítve. Csak most végezd el a StreamElements resetet.';
+ await show(current).catch(()=>{status.textContent+=' A nézethez jelentkezz be újra.';});
+}));
+function parseNewCards(data){
+ const rows=[];
+ if(Array.isArray(data)||Array.isArray(data?.cards)){
+  for(const c of (Array.isArray(data)?data:data.cards)){
+   const image=c.source_image??c.image??null;
+   rows.push({card_id:Number(c.card_id??c.id),name:String(c.name??''),stars:Number(c.stars),weight:Number(c.weight),source_image:image,active:c.active===undefined?!!image:c.active===true});
+  }
+ }else{
+  const count=Number(data?.totalCards);
+  if(!Number.isInteger(count)||count<1||count>51)throw Error('A DATA totalCards mezője hiányzik vagy hibás.');
+  for(let i=1;i<=count;i++){
+   const image=data['card'+i+'Image']||null,weight=Number(data['card'+i+'Percentage']??0),stars=Number(data['card'+i+'Stars']??(i===51?6:NaN));
+   rows.push({card_id:i,name:String(data['card'+i+'Name']|| (i===51?'Secret 6★ Card':'')),stars,weight,source_image:image,active:!!image});
+  }
+ }
+ if(!rows.length||rows.length>51||new Set(rows.map(c=>c.card_id)).size!==rows.length||rows.some(c=>!Number.isInteger(c.card_id)||c.card_id<1||c.card_id>51||!c.name.trim()||!Number.isInteger(c.stars)||c.stars<1||c.stars>6||!Number.isFinite(c.weight)||c.weight<0||(c.active&&!/^https:\/\/cdn\.streamelements\.com\/uploads\/[A-Za-z0-9_-]+\.(png|webp|jpg|jpeg)$/.test(c.source_image||''))||(!c.active&&c.weight!==0)))throw Error('Érvénytelen vagy hiányos kártyakatalógus.');
+ return rows;
+}
+$('season-import').addEventListener('click',()=>runSeasonAction('season-import',async(current,status)=>{
+ if(seasonStatus!=='draft')throw Error('Csak előkészítés alatt álló szezonhoz importálható katalógus.');
+ const f=$('season-catalog-file').files[0];if(f&&f.size>1000000)throw Error('A fájl túl nagy.');
+ const raw=f?await f.text():$('season-catalog-text').value;
+ if(raw.length>1000000)throw Error('A JSON túl nagy.');
+ const rows=parseNewCards(JSON.parse(raw));
+ if(!confirm(rows.filter(c=>c.active).length+' aktív kártya importálása a '+seasonLabel(activeSeason)+' szezonhoz?'))return;
+ const n=await seasonCall(current,{action:'catalog',season:activeSeason,cards:rows});
+ if(session!==current)return;
+ $('season-catalog-text').value='';$('season-catalog-file').value='';status.textContent=n+' kártyahely mentve.';
+ await show(current);
+}));
+$('season-activate').addEventListener('click',()=>runSeasonAction('season-activate',async(current,status)=>{
+ if(seasonStatus!=='draft'||!$('reset-confirm').checked)throw Error('Erősítsd meg a StreamElements resetet és az új készletet.');
+ if(!confirm(seasonLabel(activeSeason)+' aktiválása üres gyűjteményekkel és ranglistával?'))return;
+ const r=await seasonCall(current,{action:'activate',season:activeSeason,resetConfirmed:true});
+ if(session!==current)return;
+ status.textContent='Season '+r.season+' aktív. Generálj új Auto Sync Key-t; a képek archiválásához indítsd a GitHub képkonvertálót.';
+ await show(current);
+}));
