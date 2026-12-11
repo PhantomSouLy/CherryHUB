@@ -8,8 +8,9 @@
 <meta name="description" content="HappyCherryChan Twitch Gacha kártyaarchívum – Season 3.">
 <title>Gacha Archive | HappyCherryChan</title>
 <link rel="icon" href="/gacha/assets/profile.png">
-<link rel="stylesheet" href="/gacha/gacha.css">
-<script defer src="/gacha/gacha.js"></script>
+<link rel="stylesheet" href="/gacha/gacha.css?v=2">
+<script defer src="/gacha/catalog.js?v=2"></script>
+<script defer src="/gacha/gacha.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#main">Ugrás a tartalomra</a>
@@ -29,6 +30,10 @@
 <div class="hero-copy"><p class="eyebrow">HAPPYCHERRYCHAN · TWITCH GACHA</p><h1 id="page-title">Card Database</h1><p id="page-subtitle">Fedezd fel Cherry kártyavilágát és a szezonok emlékeit!</p><div class="ornament" aria-hidden="true">❀</div></div>
 <span class="hero-season">SEASON 03</span>
 </section>
+<section class="panel global-search" aria-labelledby="search-title">
+<div><h2 id="search-title"><span class="symbol" aria-hidden="true">⌕</span> Kereső</h2><p class="small muted">Keresés a Season 3 archívumban</p></div>
+<form id="global-search" role="search"><label class="sr-only" for="search-mode">Keresés típusa</label><select id="search-mode"><option value="users">Felhasználó</option><option value="cards">Kártya</option></select><label class="search"><span aria-hidden="true">⌕</span><input id="global-query" type="search" placeholder="Twitch felhasználónév…" aria-label="Keresési kifejezés" maxlength="100" autocomplete="off"></label><button class="button" type="submit">Keresés</button></form>
+<p id="search-status" class="small muted" role="status"></p></section>
 <div class="overview">
 <section class="panel season-panel"><h2><span class="symbol" aria-hidden="true">▤</span> Season</h2><label class="sr-only" for="season">Szezon kiválasztása</label><select id="season"><option value="3">Season 3</option></select><p class="muted small">Az archívum első szezonja.</p></section>
 <section class="panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Top Leaderboard</h2><a class="text-link" href="#leaderboard">Teljes lista ›</a></div><div class="top-ranks" aria-label="Még nincs ranglista"><div><span class="medal gold">1</span><span>Hamarosan</span><span>—</span></div><div><span class="medal silver">2</span><span>Hamarosan</span><span>—</span></div><div><span class="medal bronze">3</span><span>Hamarosan</span><span>—</span></div></div></section>
@@ -37,17 +42,18 @@
 <section id="view-cards" class="view">
 <div class="database-layout">
 <section class="panel card-panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">▧</span> Card Database</h2><span class="small muted">Season 3</span></div>
-<div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="card-search" type="search" placeholder="Kártyák keresése…" aria-label="Kártyák keresése" disabled></label><select aria-label="Ritkaság" disabled><option>Rarity: All</option></select><select aria-label="Rendezés" disabled><option>Sort: Default</option></select></div>
-<div class="empty-gallery" aria-hidden="true"><div class="card-placeholder"></div><div class="card-placeholder"></div><div class="card-placeholder"></div><div class="card-placeholder"></div><div class="card-placeholder"></div><div class="card-placeholder"></div></div>
-<div class="empty-message"><strong>Még nincs feltöltött kártya.</strong><p>A Season 3 kártyái az adatbázis bekötése után jelennek meg.</p></div>
+<div class="filters"><label class="sr-only" for="star-filter">Csillagszám</label><select id="star-filter"><option value="all">Összes csillagszint</option><option value="1">★ 1</option><option value="2">★★ 2</option><option value="3">★★★ 3</option><option value="4">★★★★ 4</option><option value="5">★★★★★ 5</option><option value="6">★★★★★★ 6</option></select><select id="card-sort" aria-label="Rendezés"><option value="default">Alapértelmezett</option><option value="high">Csillag: 6 → 1</option><option value="low">Csillag: 1 → 6</option><option value="name">Név: A–Z</option></select></div>
+<div class="preview-note" id="preview-note"><strong>Rarity előnézet</strong><span>6 tesztkártya, nem valódi Season 3 lapok. PC: mozgasd az egeret. Telefon: érintsd meg és húzd a képen.</span></div>
+<div class="rarity-gallery" id="card-gallery" aria-label="Kártyák"></div>
+<p class="empty-message small muted" id="gallery-status" role="status"></p>
 </section>
 <aside class="panel detail-panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">▧</span> Card Detail</h2><button class="share-button" id="share" type="button" aria-label="Archívum megosztása" title="Archívum megosztása"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button></div>
-<div class="detail-body"><div class="card-placeholder detail-placeholder" aria-hidden="true"></div><div><h3>Válassz egy kártyát</h3><p class="muted">A kártyák feltöltése után itt láthatod a képet és a részleteket.</p><dl><div><dt>Rarity</dt><dd>—</dd></div><div><dt>Season</dt><dd>3</dd></div><div><dt>Card ID</dt><dd>—</dd></div></dl></div></div><p id="share-status" class="small" role="status"></p></aside>
+<div class="detail-body"><div id="detail-card" class="detail-card-slot"></div><div><h3 id="detail-name">Válassz egy kártyát</h3><p class="muted" id="detail-description">A kép és a keret külön réteg.</p><dl><div><dt>Rarity</dt><dd id="detail-rarity">—</dd></div><div><dt>Season</dt><dd id="detail-season">—</dd></div><div><dt>Card ID</dt><dd id="detail-id">—</dd></div></dl></div></div><p id="share-status" class="small" role="status"></p></aside>
 </div>
 </section>
 <section id="view-seasons" class="view" hidden><section class="panel"><h2><span class="symbol" aria-hidden="true">▤</span> Season Archive</h2><article class="season-entry"><span class="season-number">03</span><div><h3>Season 3</h3><p class="muted">Az első archivált szezon. A korábbi szezonok adatai nem állnak rendelkezésre.</p></div><a class="button" href="#cards">Kártyák ›</a></article></section></section>
-<section id="view-leaderboard" class="view" hidden><section class="panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Season 3 Leaderboard</h2><span class="small muted">Nincs importálva</span></div><div class="table-wrap"><table><thead><tr><th>Helyezés</th><th>Gyűjtő</th><th>Összes kártya</th><th>Egyedi kártyák</th><th>Kollekció</th></tr></thead><tbody><tr><td colspan="5" class="table-empty">A szezon eredményei az adatmentés bekötése után jelennek meg.</td></tr></tbody></table></div></section></section>
-<section id="view-collectors" class="view" hidden><section class="panel"><h2><span class="symbol" aria-hidden="true">♙</span> Collectors</h2><div class="empty-message"><strong>A gyűjtők listája még nem elérhető.</strong><p>A nyilvános gyűjtői adatok importálása után itt lehet majd böngészni a Season 3 eredményeit.</p></div></section></section>
+<section id="view-leaderboard" class="view" hidden><section class="panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Season 3 Leaderboard</h2><span class="small muted" id="leader-count">Nincs importálva</span></div><div class="leader-controls"><label for="leader-sort" class="small muted">Rangsor:</label><select id="leader-sort"><option value="total">Összes kártya</option><option value="unique">Egyedi kártyák</option><option value="completion">Kollekció %</option></select></div><div class="table-wrap"><table><thead><tr><th>Helyezés</th><th>Gyűjtő</th><th>Összes kártya</th><th>Egyedi kártyák</th><th>Kollekció</th></tr></thead><tbody id="leader-rows"><tr><td colspan="5" class="table-empty">A szezon eredményei az adatmentés bekötése után jelennek meg.</td></tr></tbody></table></div></section></section>
+<section id="view-collectors" class="view" hidden><section class="panel"><h2><span class="symbol" aria-hidden="true">♙</span> Collectors</h2><div id="collector-list" class="empty-message"><strong>A gyűjtők listája még nem elérhető.</strong><p>A nyilvános gyűjtői adatok importálása után itt lehet majd böngészni a Season 3 eredményeit.</p></div></section></section>
 </main>
 <footer><span aria-hidden="true">❀</span> HappyCherryChan Gacha Archive <span class="footer-divider">·</span> <span>Előkészítés alatt</span><a href="/">Vissza a főoldalra</a></footer>
 </div>
