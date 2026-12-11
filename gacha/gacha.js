@@ -178,6 +178,7 @@ function selectCard(card) {
   $('detail-rarity').textContent='★'.repeat(card.stars);
   $('detail-season').textContent=card.preview?'Teszt':String(card.season);
   $('detail-id').textContent=card.preview?'—':String(card.id);
+  $('detail-drop').textContent=Number.isFinite(card.dropChance)?card.dropChance.toLocaleString('hu-HU',{minimumFractionDigits:3,maximumFractionDigits:3})+'%':'—';
   for(const node of $('card-gallery').children)node.setAttribute('aria-pressed',String(node.dataset.cardId===String(card.season??'preview')+':'+String(card.id)));
 }
 function renderCards() {
@@ -190,7 +191,7 @@ function renderCards() {
   gallery.replaceChildren(...list.map(c=>{const node=makeCard(c);node.dataset.cardId=String(c.season??'preview')+':'+String(c.id);return node}));
   $('gallery-status').textContent=isPreview?'':list.length?list.length+' kártya':cards.length?'Nincs találat.':'A kártyaadatbázis még nincs bekötve.';
   if(list.length){selectCard(list.includes(selected)?selected:list[0])}
-  else {selected=null;$('detail-card').replaceChildren();$('detail-name').textContent='Nincs kiválasztott kártya';$('detail-description').textContent='';for(const id of ['detail-rarity','detail-season','detail-id'])$(id).textContent='—'}
+  else {selected=null;$('detail-card').replaceChildren();$('detail-name').textContent='Nincs kiválasztott kártya';$('detail-description').textContent='';for(const id of ['detail-rarity','detail-season','detail-id','detail-drop'])$(id).textContent='—'}
 }
 function rankSeason(season,key){
   return collectors.filter(c=>c.season===season).sort((a,b)=>(Number(b[key])||0)-(Number(a[key])||0)||String(a.name).localeCompare(String(b.name),'hu')).map((c,i)=>({c,rank:i+1}));
