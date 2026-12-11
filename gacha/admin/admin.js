@@ -3,19 +3,31 @@ const $=id=>document.getElementById(id);
 const cfg=window.GACHA_ADMIN_CONFIG||{};
 const configured=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cfg.url||'')&&/^sb_publishable_/.test(cfg.publishableKey||'')&&typeof cfg.adminEmail==='string'&&cfg.adminEmail.includes('@');
 let session=null;
-const cards=(window.CHERRY_GACHA?.cards||[]).filter(c=>c.season===3);
+let cards=[],activeSeason=null,latestBackup=null;
 const loginStatus=$('login-status');
 const fmt=c=>Number.isFinite(c.dropChance)?c.dropChance.toLocaleString('hu-HU',{minimumFractionDigits:3,maximumFractionDigits:3})+'%':'—';
 async function api(path,token,options={}){
   const res=await fetch(cfg.url+path,{...options,headers:{apikey:cfg.publishableKey,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},cache:'no-store'});
   if(!res.ok)throw Error('Request rejected');
-  return res.json();
+  const body=await res.text();return body?JSON.parse(body):null;
 }
-function lock(message){session=null;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
-function show(data){
-  session=data;$('login').hidden=true;$('dashboard').hidden=false;
-  $('card-count').textContent=String(cards.length);
-  $('catalog-rows').replaceChildren(...cards.map(c=>{const row=document.createElement('tr');for(const v of [c.id,c.name,'★'.repeat(c.stars),fmt(c)]){const td=document.createElement('td');td.textContent=v;row.append(td)}return row}));
+function lock(message){session=null;cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
+async function show(data){
+  const token=data.access_token;
+  const seasons=await api('/rest/v1/gacha_seasons?status=eq.active&select=season,title,last_sync_at',token);
+  const s=seasons[0];if(!s)throw Error('No active season');
+  const records=await api('/rest/v1/gacha_cards?season=eq.'+s.season+'&select=*&order=card_id.asc',token);
+  const weight=records.filter(c=>c.active).reduce((sum,c)=>sum+Number(c.weight),0);
+  cards=records.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),active:c.active,image:c.image_path||c.source_image,dropChance:c.active&&weight?Number(c.weight)/weight*100:0}));
+  const backups=await api('/rest/v1/gacha_backups?season=eq.'+s.season+'&select=id,created_at&order=created_at.desc&limit=1',token);
+  session=data;activeSeason=s.season;latestBackup=backups[0]||null;
+  $('active-season').textContent='Season '+s.season;
+  $('sync-time').textContent=s.last_sync_at?new Date(s.last_sync_at).toLocaleString('hu-HU'):'Még nem szinkronizált';
+  $('card-count').textContent=String(cards.filter(c=>c.active).length);
+  $('catalog-rows').replaceChildren(...cards.map(c=>{const row=document.createElement('tr');for(const v of [c.id,c.name+(c.active?'':' (inaktív)'),'★'.repeat(c.stars),fmt(c)]){const td=document.createElement('td');td.textContent=v;row.append(td)}return row}));
+  $('backup').disabled=false;$('download').disabled=!latestBackup;
+  $('backup-status').textContent=latestBackup?'Utolsó adatbázismentés: '+new Date(latestBackup.created_at).toLocaleString('hu-HU'):'Még nincs adatbázismentés.';
+  $('login').hidden=true;$('dashboard').hidden=false;
 }
 async function authorize(data){
   if(!data?.access_token||!data?.user?.id)throw Error('Invalid session');
@@ -32,9 +44,13 @@ $('login-form').addEventListener('submit',async e=>{
   try{
     if($('username').value.trim().toLowerCase()!=='admin')throw Error('Invalid login');
     data=await api('/auth/v1/token?grant_type=password',null,{method:'POST',body:JSON.stringify({email:cfg.adminEmail,password:$('password').value})});
-    await authorize(data);$('password').value='';show(data);
+    await authorize(data);$('password').value='';await show(data);
   }catch{if(data?.access_token)await api('/auth/v1/logout',data.access_token,{method:'POST'}).catch(()=>{});lock('Sikertelen bejelentkezés vagy nincs admin jogosultság.')}
   finally{$('login-button').disabled=!configured;}
 });
 $('logout').addEventListener('click',()=>{const token=session?.access_token;lock('Kijelentkezve.');if(token)api('/auth/v1/logout',token,{method:'POST'}).catch(()=>{});});
-$('export').addEventListener('click',async()=>{if(!session)return;try{await authorize(session);}catch{lock('A munkamenet lejárt. Jelentkezz be újra.');return;}const url=URL.createObjectURL(new Blob([JSON.stringify({season:3,cards},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='season-3-catalog.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+function downloadJson(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+async function adminAction(fn){const current=session;if(!current)return;try{await authorize(current);if(session!==current)return;await fn(current.access_token,current);}catch{if(session===current)$('backup-status').textContent='A művelet nem sikerült. Ellenőrizd a kapcsolatot vagy jelentkezz be újra.';}}
+$('export').addEventListener('click',()=>adminAction(async()=>downloadJson({season:activeSeason,cards},'season-'+activeSeason+'-catalog.json')));
+$('backup').addEventListener('click',async()=>{if($('backup').disabled)return;$('backup').disabled=true;await adminAction(async(token,current)=>{const season=activeSeason;const id=await api('/rest/v1/rpc/gacha_create_manual_backup',token,{method:'POST',body:JSON.stringify({p_season:season})});const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(id)+'&select=id,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');latestBackup=rows[0];$('download').disabled=false;$('backup-status').textContent='Adatbázismentés elkészült: '+new Date(latestBackup.created_at).toLocaleString('hu-HU')+' (nem StreamElements mentés).';});$('backup').disabled=!session;});
+$('download').addEventListener('click',()=>adminAction(async(token,current)=>{if(!latestBackup)return;const rows=await api('/rest/v1/gacha_backups?id=eq.'+encodeURIComponent(latestBackup.id)+'&select=snapshot,season,created_at',token);if(session!==current)return;if(!rows.length)throw Error('Missing backup');downloadJson(rows[0].snapshot,'season-'+rows[0].season+'-database-backup.json');}));
