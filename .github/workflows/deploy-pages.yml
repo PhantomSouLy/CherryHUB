@@ -36,7 +36,13 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html style.css mobile-update.css theme-logo-update.css script.js theme-polish.js news-live.js CNAME _site/
-          cp -R assets data _site/
+          cp -R assets data gacha _site/
+          test -f _site/gacha/index.html
+          test -f _site/gacha/gacha.css
+          test -f _site/gacha/gacha.js
+          test -f _site/gacha/assets/cherry.webp
+          test -f _site/gacha/assets/blossom.webp
+          node --check _site/gacha/gacha.js
           test -f _site/index.html
           test -f _site/data/content.json
           du -sh _site

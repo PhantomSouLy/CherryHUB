@@ -1,0 +1,4 @@
+# Gacha Archive – UI foundation
+Standalone static page deployed at /gacha/. No homepage navigation or shared styles/scripts. Season 3 is the first archived season. No fake rankings or cards; dash means unavailable. Search and filters are disabled until real card data exists. The four hash routes work without server rewrites. The share button shares the archive, not a fictional card. noindex is intentional until the homepage launch; this is a public URL, not access control.
+
+Assets: existing CherryHUB cherry-hero.webp and optimized light blossom background copied into this folder (no generated images in this phase). Card files belong in assets/cards/; card borders and rarity styling are to be provided via CSS, not embedded into images. No Supabase credentials, data calls, migrations or StreamElements integration in this UI-only phase.
