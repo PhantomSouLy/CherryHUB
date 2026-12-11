@@ -1,0 +1,50 @@
+name: Gacha - Archive WebP cards
+on:
+  push:
+    branches: [main]
+    paths:
+      - gacha/catalog.js
+      - gacha/tools/archive_images.py
+      - .github/workflows/archive-gacha-images.yml
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Re-download current card images
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: gacha-image-archive
+  cancel-in-progress: false
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Convert public card images
+        env:
+          REFRESH: ${{ inputs.refresh }}
+        run: |
+          python -m pip install --disable-pip-version-check Pillow==12.3.0
+          if [[ "$REFRESH" == "true" ]]; then
+            python gacha/tools/archive_images.py --refresh
+          else
+            python gacha/tools/archive_images.py
+          fi
+      - name: Commit verified card assets only
+        run: |
+          git add gacha/assets/cards/
+          if git diff --cached --quiet; then
+            echo "Archive already current."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Archive numbered Gacha WebP images"
+            git push origin HEAD:main
+          fi
