@@ -11,7 +11,7 @@ async function api(path,token,options={}){
   if(!res.ok){const err=Error('Request rejected');err.status=res.status;throw err;}
   const body=await res.text();return body?JSON.parse(body):null;
 }
-function lock(message){session=null;$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
+function lock(message){session=null;$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
 async function show(data){
   const token=data.access_token;
   const seasons=await api('/rest/v1/gacha_seasons?status=eq.active&select=season,title,last_sync_at',token);
@@ -97,4 +97,46 @@ $('se-test').addEventListener('click',async()=>{
   const messages={account_verified:'JWT és Account ID rendben. A widget store közvetlen olvasása még nincs igazolva.',secrets_missing:'Hiányzik az egyik Supabase Secret.',account_format_invalid:'Az Account ID formátuma hibás.',account_mismatch:'A JWT másik csatornához tartozik.',account_response_unrecognized:'A csatorna válasza nem felismerhető.',connection_test_failed:'A kapcsolat ellenőrzése sikertelen.',streamelements_http_error:'StreamElements API hiba: '+String(r.upstreamStatus||'')};
   status.textContent=messages[r.code]||'A kapcsolat nem igazolt.';
  }catch(e){if(session===current)status.textContent='Teszt sikertelen ('+String(e.status||'kapcsolati hiba')+'). Jelentkezz be újra, ha lejárt a munkamenet.';}finally{button.disabled=false;}
+});
+
+const hexBytes=b=>Array.from(b,v=>v.toString(16).padStart(2,'0')).join('');
+$('bridge-create').addEventListener('click',async()=>{
+ const current=session,button=$('bridge-create'),status=$('bridge-status');
+ if(!current||button.disabled)return;
+ button.disabled=true;
+ try{
+  await authorize(current);if(session!==current)return;
+  const code=hexBytes(crypto.getRandomValues(new Uint8Array(16)));
+  const hash=hexBytes(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))));
+  await api('/rest/v1/gacha_bridge_inbox',current.access_token,{method:'POST',body:JSON.stringify({code_hash:hash,owner_id:current.user.id,season:activeSeason,expires_at:new Date(Date.now()+15*60*1000).toISOString()})});
+  if(session!==current)return;
+  $('bridge-code').value=code;$('bridge-copy').disabled=false;
+  status.textContent='Másold a kódot a Data Bridge widgetbe. Egyszer használható, 15 percig él.';
+ }catch{if(session===current)status.textContent='A kód létrehozása sikertelen.';}finally{button.disabled=false;}
+});
+$('bridge-copy').addEventListener('click',async()=>{
+ const field=$('bridge-code');if(!session||!field.value)return;
+ try{await navigator.clipboard.writeText(field.value);$('bridge-status').textContent='Kód másolva.';}catch{field.focus();field.select();$('bridge-status').textContent='Jelöld ki és másold ki a kódot.';}
+});
+$('bridge-receive').addEventListener('click',async()=>{
+ const current=session,button=$('bridge-receive'),status=$('bridge-status');
+ if(!current||button.disabled)return;
+ button.disabled=true;
+ try{
+  await authorize(current);if(session!==current)return;
+  const season=activeSeason;
+  const list=await api('/rest/v1/gacha_bridge_inbox?season=eq.'+season+'&received_at=not.is.null&select=code_hash,received_at,payload&order=received_at.desc&limit=1',current.access_token);
+  if(session!==current)return;
+  const row=list[0];if(!row?.payload){status.textContent='Még nincs beérkezett adat. Először küldd át a widgetből.';return;}
+  const cards=row.payload.revealedCardsByUser,counts=row.payload.revealedCountsByUser;
+  const users=new Set([...Object.keys(cards),...Object.keys(counts)]).size;
+  if(!confirm(users+' felhasználó adatai érkeztek a Season '+season+' szezonhoz. Importálod és közzéteszed a gyűjteményeket?'))return;
+  status.textContent='Importálás és ellenőrzés…';
+  const result=await api('/rest/v1/rpc/gacha_import_collections',current.access_token,{method:'POST',body:JSON.stringify({p_season:season,p_revealed:cards,p_counts:counts})});
+  if(session!==current)return;
+  status.textContent='Mentve: '+result.users+' gyűjtő, '+result.total+' kártya.';
+  try{await api('/rest/v1/gacha_bridge_inbox?code_hash=eq.'+encodeURIComponent(row.code_hash),current.access_token,{method:'DELETE'});}catch{status.textContent+=' A bejövő mentés törlése nem sikerült.';}
+  $('bridge-code').value='';$('bridge-copy').disabled=true;
+  await show(current).catch(()=>{status.textContent+=' A nézet frissítéséhez jelentkezz be újra.';});
+ }catch{if(session===current)status.textContent='Import sikertelen vagy elutasítva. A meglévő adatok nem törlődnek.';}finally{button.disabled=false;}
 });
