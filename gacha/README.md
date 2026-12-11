@@ -2,6 +2,6 @@
 Standalone static page at /gacha/. Season 3 is the first archive. No homepage changes, credentials, Supabase calls or StreamElements integration.
 - catalog.js: empty real card and collector arrays. Public safe records only.
 - Six explicitly labeled preview cards demonstrate stars and effects; they are not real cards, never included in ranking/search.
-- Cards: images in assets/cards/; CSS frame and stars are separate. 1–3 plain, 4 yellow glow, 5 white glow, 6 purple hologram. Mouse hover and touch drag move the artwork inside the stationary frame. On touch, drag within art; scroll outside cards. Reduced motion respected.
+- Cards: images in assets/cards/; CSS frame and stars are separate. 1–3 plain, 4 yellow glow, 5 white glow, 6 purple hologram. Mouse hover and touch drag tilt the complete rigid card (frame, stars and foil together); the artwork independently counter-rotates and shifts behind the frame. The stable button hitbox avoids transform feedback. On touch, drag anywhere on the card; scroll outside cards. Reduced motion respected.
 - Global search defaults to users; submit opens Leaderboard or Card Database. Star filter and sort work on preview cards or real catalog. Leaderboard rank is computed before filtering. The share button currently shares archive URL.
 - Existing Cherry art reused for previews, no new final card assets.

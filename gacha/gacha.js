@@ -71,40 +71,60 @@ function makeCard(card, detail=false) {
   const stars=element('span','card-stars','★'.repeat(card.stars));stars.setAttribute('aria-hidden','true');frame.append(stars);
   button.append(frame);
   if(!detail)button.append(element('span','card-name',card.name));
+  // Measure the unmoving button, not the tilted artwork/frame. This prevents
+  // pointer feedback loops as the card turns and leaves a stable touch target.
   let bounds=null, pointer=null, raf=0, latest=null;
+  const motionKeys=['--card-rx','--card-ry','--card-x','--card-y','--rx','--ry','--px','--py','--mx','--my'];
   function paint() {
     raf=0;if(!latest||!bounds||reduced.matches)return;
     const clamp=n=>Math.max(0,Math.min(1,n));
     const x=clamp((latest.x-bounds.left)/bounds.width),y=clamp((latest.y-bounds.top)/bounds.height);
-    button.style.setProperty('--rx',((.5-y)*16).toFixed(2)+'deg');
-    button.style.setProperty('--ry',((x-.5)*16).toFixed(2)+'deg');
-    button.style.setProperty('--px',((x-.5)*12).toFixed(2)+'px');
-    button.style.setProperty('--py',((y-.5)*12).toFixed(2)+'px');
+    const dx=x-.5,dy=y-.5;
+    // Rigid outer card: the border, artwork window, foil and stars rotate together.
+    button.style.setProperty('--card-rx',(-dy*34).toFixed(2)+'deg');
+    button.style.setProperty('--card-ry',(dx*38).toFixed(2)+'deg');
+    button.style.setProperty('--card-x',(dx*9).toFixed(2)+'px');
+    button.style.setProperty('--card-y',(dy*7).toFixed(2)+'px');
+    // Independent inner parallax: counter-rotation and movement behind the frame.
+    button.style.setProperty('--rx',(dy*12).toFixed(2)+'deg');
+    button.style.setProperty('--ry',(-dx*14).toFixed(2)+'deg');
+    const depth=Math.min(24,bounds.width*.12);
+    button.style.setProperty('--px',(-dx*depth).toFixed(2)+'px');
+    button.style.setProperty('--py',(-dy*depth).toFixed(2)+'px');
     button.style.setProperty('--mx',(x*100).toFixed(1)+'%');
     button.style.setProperty('--my',(y*100).toFixed(1)+'%');
   }
   function move(e){latest={x:e.clientX,y:e.clientY};if(!raf)raf=requestAnimationFrame(paint)}
   function activate(e){
     if(reduced.matches)return;
-    bounds=frame.getBoundingClientRect();button.classList.add('is-active');move(e);
+    const rect=button.getBoundingClientRect();
+    bounds={left:rect.left,top:rect.top,width:rect.width,height:frame.offsetHeight||rect.height};
+    if(!bounds.width||!bounds.height){bounds=null;return}
+    button.classList.add('is-active');move(e);
   }
   function reset(){
     if(raf)cancelAnimationFrame(raf);raf=0;latest=null;bounds=null;pointer=null;
     button.classList.remove('is-active');
-    for(const key of ['--rx','--ry','--px','--py','--mx','--my'])button.style.removeProperty(key);
+    for(const key of motionKeys)button.style.removeProperty(key);
   }
-  frame.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activate(e)});
-  frame.addEventListener('pointermove',e=>{if(pointer===e.pointerId||(e.pointerType==='mouse'&&bounds))move(e)});
-  frame.addEventListener('pointerleave',()=>{if(pointer===null)reset()});
-  frame.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'||!e.isPrimary||reduced.matches)return;
-    pointer=e.pointerId;activate(e);frame.setPointerCapture(e.pointerId);
-    if(!detail)selectCard(card);
+  button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activate(e)});
+  button.addEventListener('pointermove',e=>{
+    if(pointer===e.pointerId)move(e);
+    else if(e.pointerType==='mouse'&&pointer===null){
+      if(!bounds)activate(e);else move(e);
+    }
   });
-  frame.addEventListener('pointerup',e=>{if(pointer===e.pointerId)reset()});
-  frame.addEventListener('pointercancel',reset);frame.addEventListener('lostpointercapture',reset);
+  button.addEventListener('pointerleave',()=>{if(pointer===null)reset()});
+  button.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'||!e.isPrimary||reduced.matches||pointer!==null)return;
+    pointer=e.pointerId;activate(e);button.setPointerCapture(e.pointerId);
+    if(!detail&&selected!==card)selectCard(card);
+  });
+  button.addEventListener('pointerup',e=>{if(pointer===e.pointerId)reset()});
+  button.addEventListener('pointercancel',e=>{if(pointer===e.pointerId||pointer===null)reset()});
+  button.addEventListener('lostpointercapture',e=>{if(pointer===e.pointerId)reset()});
   button.addEventListener('blur',reset);
-  button.addEventListener('click',()=>{if(!detail)selectCard(card)});
+  button.addEventListener('click',()=>{if(!detail&&selected!==card)selectCard(card)});
   return button;
 }
 function selectCard(card) {
