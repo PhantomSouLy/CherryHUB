@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -51,6 +52,25 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+
+      # The upload API can finalize before the Pages metadata API sees the artifact.
+      - name: Wait for Pages artifact metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..15}; do
+            count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length' 2>/dev/null || true)"
+            if [[ "$count" == "1" ]]; then
+              echo "Pages artifact visible."
+              exit 0
+            fi
+            echo "Waiting for Pages artifact metadata (attempt $attempt/15)"
+            sleep 5
+          done
+          echo "::error::Pages artifact is not uniquely visible after upload."
+          exit 1
 
       - name: Deploy website
         id: deployment
