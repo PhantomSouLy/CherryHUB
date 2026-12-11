@@ -14,7 +14,7 @@ async function api(path,token,options={}){
   if(!res.ok){const err=Error('Request rejected');err.status=res.status;throw err;}
   const body=await res.text();return body?JSON.parse(body):null;
 }
-function lock(message){session=null;$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
+function lock(message){session=null;$('auto-code').value='';$('auto-code').type='password';$('auto-copy').disabled=true;$('auto-status').textContent='';$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
 async function show(data){
   const token=data.access_token;
   const seasons=await api('/rest/v1/gacha_seasons?status=eq.active&select=season,title,last_sync_at',token);
@@ -31,6 +31,7 @@ async function show(data){
   $('backup').disabled=false;$('download').disabled=!latestBackup;
   $('backup-status').textContent=latestBackup?'Utolsó adatbázismentés: '+new Date(latestBackup.created_at).toLocaleString('hu-HU'):'Még nincs adatbázismentés.';
   $('login').hidden=true;$('dashboard').hidden=false;
+  refreshAutoStatus().catch(()=>{});
 }
 async function authorize(data){
   if(!data?.access_token||!data?.user?.id)throw Error('Invalid session');
@@ -142,4 +143,35 @@ $('bridge-receive').addEventListener('click',async()=>{
   $('bridge-code').value='';$('bridge-copy').disabled=true;
   await show(current).catch(()=>{status.textContent+=' A nézet frissítéséhez jelentkezz be újra.';});
  }catch{if(session===current)status.textContent='Import sikertelen vagy elutasítva. A meglévő adatok nem törlődnek.';}finally{button.disabled=false;}
+});
+
+async function refreshAutoStatus(){
+ const current=session;if(!current)return;
+ const rows=await api('/rest/v1/gacha_auto_bridge?season=eq.'+activeSeason+'&select=enabled,expires_at,last_received_at,last_result',current.access_token);
+ if(session!==current)return;
+ const r=rows[0];const live=r?.enabled&&Date.parse(r.expires_at)>Date.now();
+ const recent=r?.last_received_at&&Date.now()-Date.parse(r.last_received_at)<12*60000;
+ $('auto-status').textContent=!live?'Kikapcsolva / lejárt':(recent?'Aktív · utolsó fogadás: ':'Kulcs aktív · nincs friss fogadás: ')+(r.last_received_at?new Date(r.last_received_at).toLocaleString('hu-HU'):'—')+' · Lejár: '+new Date(r.expires_at).toLocaleString('hu-HU');
+ if(live&&r.last_result)$('auto-status').textContent+=' · '+r.last_result.users+' gyűjtő, '+r.last_result.total+' kártya';
+}
+$('auto-refresh').addEventListener('click',()=>refreshAutoStatus().catch(()=>{$('auto-status').textContent='Állapot lekérése sikertelen.';}));
+$('auto-create').addEventListener('click',async()=>{
+ const current=session,button=$('auto-create');if(!current||button.disabled)return;
+ if(!confirm('Új 30 napos kulcs létrehozása? A korábbi automatikus kulcs érvénytelenné válik.'))return;
+ button.disabled=true;
+ try{
+  await authorize(current);if(session!==current)return;
+  const key=hexBytes(crypto.getRandomValues(new Uint8Array(16)));
+  const hash=hexBytes(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))));
+  await api('/rest/v1/rpc/gacha_auto_configure',current.access_token,{method:'POST',body:JSON.stringify({p_season:activeSeason,p_key_hash:hash})});
+  if(session!==current)return;
+  $('auto-code').value=key;$('auto-code').type='password';$('auto-copy').disabled=false;
+  await refreshAutoStatus();
+ }catch{if(session===current)$('auto-status').textContent='Kulcs létrehozása sikertelen.';}finally{button.disabled=false;}
+});
+$('auto-show').addEventListener('click',()=>{const f=$('auto-code');if(f.value)f.type=f.type==='password'?'text':'password';});
+$('auto-copy').addEventListener('click',async()=>{const f=$('auto-code');if(!session||!f.value)return;try{await navigator.clipboard.writeText(f.value);$('auto-status').textContent='Auto Sync Key másolva.';}catch{f.type='text';f.focus();f.select();$('auto-status').textContent='Jelöld ki és másold ki a kulcsot.';}});
+$('auto-disable').addEventListener('click',async()=>{
+ const current=session;if(!current||!confirm('Leállítod az automatikus szinkronizálást?'))return;
+ try{await authorize(current);if(session!==current)return;await api('/rest/v1/rpc/gacha_auto_disable',current.access_token,{method:'POST',body:JSON.stringify({p_season:activeSeason})});if(session!==current)return;$('auto-code').value='';$('auto-copy').disabled=true;await refreshAutoStatus();}catch{$('auto-status').textContent='Leállítás sikertelen.';}
 });

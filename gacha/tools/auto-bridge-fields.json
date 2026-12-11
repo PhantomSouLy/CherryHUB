@@ -1,0 +1,7 @@
+{
+  "syncKey": {
+    "type": "text",
+    "label": "Auto Sync Key (private overlay only)",
+    "value": ""
+  }
+}
