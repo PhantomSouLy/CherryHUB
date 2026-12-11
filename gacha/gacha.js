@@ -1,10 +1,6 @@
 'use strict';
-const pages = {
-  cards: ['Card Database','Fedezd fel Cherry kártyavilágát és a szezonok emlékeit!'],
-  seasons: ['Season Archive','A korábbi és aktuális szezonok emlékei egy helyen.'],
-  leaderboard: ['Leaderboard','A gyűjtők szezononkénti eredményei.'],
-  collectors: ['Collectors','Ismerd meg a Gacha közösség gyűjtőit.']
-};
+const pages = {cards:'Card Database',seasons:'Season Archive',leaderboard:'Leaderboard',collectors:'Collectors'};
+let lastView = null;
 function renderView() {
   const hash = location.hash.slice(1);
   const tab = Object.prototype.hasOwnProperty.call(pages, hash) ? hash : 'cards';
@@ -15,9 +11,17 @@ function renderView() {
     if (link.dataset.tab === tab) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
-  document.getElementById('page-title').textContent = pages[tab][0];
-  document.getElementById('page-subtitle').textContent = pages[tab][1];
-  document.title = pages[tab][0] + ' | HappyCherryChan Gacha Archive';
+  const title = document.getElementById('page-title');
+  title.textContent = pages[tab];
+  document.title = pages[tab] + ' | HappyCherryChan Gacha Archive';
+  if (lastView !== tab) {
+    const view = document.getElementById('view-' + tab);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && typeof view.animate === 'function') {
+      view.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
+      title.animate([{opacity:.55},{opacity:1}],{duration:220,easing:'ease-out'});
+    }
+    lastView = tab;
+  }
 }
 window.addEventListener('hashchange', renderView);
 renderView();
@@ -45,11 +49,13 @@ const $ = id => document.getElementById(id);
 const catalog = window.CHERRY_GACHA || {cards:[],collectors:[]};
 const previews = Array.from({length:6}, (_, i) => ({
   id:'preview-'+(i+1), name:(i+1)+' csillagos előnézet', stars:i+1,
-  image:'/gacha/assets/cherry.webp', description:'Technikai tesztkártya. Nem valódi gyűjthető lap.', preview:true
+  image:'/gacha/assets/cherry.webp', description:'', preview:true
 }));
-const cards = Array.isArray(catalog.cards) ? catalog.cards.filter(c => c && c.season===3 && Number.isInteger(c.stars) && c.stars>=1 && c.stars<=6) : [];
-const collectors = Array.isArray(catalog.collectors) ? catalog.collectors.filter(c=>c && c.season===3) : [];
+const cards = Array.isArray(catalog.cards) ? catalog.cards.filter(c => c && Number.isInteger(c.season) && c.season>=3 && Number.isInteger(c.stars) && c.stars>=1 && c.stars<=6) : [];
+const collectors = Array.isArray(catalog.collectors) ? catalog.collectors.filter(c=>c && Number.isInteger(c.season) && c.season>=3) : [];
 const mode = $('search-mode'), query = $('global-query'), star = $('star-filter'), sort = $('card-sort');
+const cardSeason=$('card-season'), leaderSeason=$('leader-season');
+const seasons=[...new Set([3,...(Array.isArray(catalog.seasons)?catalog.seasons:[]),...cards.map(c=>c.season),...collectors.map(c=>c.season)].filter(s=>Number.isInteger(s)&&s>=3))].sort((a,b)=>a-b);
 let selected = null;
 const normalize = v => String(v ?? '').trim().toLocaleLowerCase('hu-HU');
 const getQuery = type => mode.value===type ? normalize(query.value) : '';
@@ -59,6 +65,24 @@ function element(tag, cls, text) {
   if(cls)node.className=cls;
   if(text!==undefined)node.textContent=text;
   return node;
+}
+function initSeasons(){
+  cardSeason.replaceChildren();
+  const all=element('option','','Összes Season');all.value='all';cardSeason.append(all);
+  leaderSeason.replaceChildren();
+  const entries=$('season-list');entries.replaceChildren();
+  for(const season of seasons){
+    for(const select of [cardSeason,leaderSeason]){
+      const option=element('option','','Season '+season);option.value=String(season);select.append(option);
+    }
+    const row=element('article','season-entry');
+    const number=element('span','season-number',String(season).padStart(2,'0'));
+    const title=element('h3','','Season '+season);
+    const link=element('a','button','Kártyák ›');link.href='#cards';
+    link.addEventListener('click',()=>{mode.value='cards';query.value='';query.placeholder='Kártyanév vagy azonosító…';cardSeason.value=String(season);star.value='all';searchChanged()});
+    row.append(number,title,link);entries.append(row);
+  }
+  cardSeason.value='all';leaderSeason.value=String(seasons[seasons.length-1]);
 }
 function makeCard(card, detail=false) {
   const button=element('button','gacha-card');button.type='button';
@@ -135,40 +159,56 @@ function selectCard(card) {
   $('detail-rarity').textContent='★'.repeat(card.stars);
   $('detail-season').textContent=card.preview?'Teszt':String(card.season);
   $('detail-id').textContent=card.preview?'—':String(card.id);
-  for(const node of $('card-gallery').children)node.setAttribute('aria-pressed',String(node.dataset.cardId===String(card.id)));
+  for(const node of $('card-gallery').children)node.setAttribute('aria-pressed',String(node.dataset.cardId===String(card.season??'preview')+':'+String(card.id)));
 }
 function renderCards() {
   const q=getQuery('cards'), isPreview=cards.length===0&&!q;
-  let list=(isPreview?previews:cards).filter(c=>(star.value==='all'||String(c.stars)===star.value)&&(!q||normalize(c.name).includes(q)||normalize(c.id).includes(q)));
+  let list=(isPreview?previews:cards).filter(c=>(q||cardSeason.value==='all'||c.preview||String(c.season)===cardSeason.value)&&(q||star.value==='all'||String(c.stars)===star.value)&&(!q||normalize(c.name).includes(q)||normalize(c.id).includes(q)));
   if(sort.value==='high')list.sort((a,b)=>b.stars-a.stars);
   if(sort.value==='low')list.sort((a,b)=>a.stars-b.stars);
   if(sort.value==='name')list.sort((a,b)=>String(a.name).localeCompare(String(b.name),'hu'));
-  $('preview-note').hidden=!isPreview;
   const gallery=$('card-gallery');
-  gallery.replaceChildren(...list.map(c=>{const node=makeCard(c);node.dataset.cardId=String(c.id);return node}));
-  $('gallery-status').textContent=isPreview?'A valódi Season 3 kártyák még nincsenek importálva.':list.length?list.length+' kártya':cards.length?'Nincs találat.':'A kártyaadatbázis még nincs bekötve.';
+  gallery.replaceChildren(...list.map(c=>{const node=makeCard(c);node.dataset.cardId=String(c.season??'preview')+':'+String(c.id);return node}));
+  $('gallery-status').textContent=isPreview?'':list.length?list.length+' kártya':cards.length?'Nincs találat.':'A kártyaadatbázis még nincs bekötve.';
   if(list.length){selectCard(list.includes(selected)?selected:list[0])}
   else {selected=null;$('detail-card').replaceChildren();$('detail-name').textContent='Nincs kiválasztott kártya';$('detail-description').textContent='';for(const id of ['detail-rarity','detail-season','detail-id'])$(id).textContent='—'}
 }
+function rankSeason(season,key){
+  return collectors.filter(c=>c.season===season).sort((a,b)=>(Number(b[key])||0)-(Number(a[key])||0)||String(a.name).localeCompare(String(b.name),'hu')).map((c,i)=>({c,rank:i+1}));
+}
 function renderLeaders(){
-  const q=getQuery('users'), key=$('leader-sort').value;
-  const ranked=collectors.slice().sort((a,b)=>(Number(b[key])||0)-(Number(a[key])||0)||String(a.name).localeCompare(String(b.name),'hu'));
-  const filtered=ranked.map((c,i)=>({c,rank:i+1})).filter(({c})=>!q||normalize(c.name).includes(q));
+  const q=getQuery('users'), key=$('leader-sort').value, chosen=Number(leaderSeason.value);
+  const ranked=q?seasons.flatMap(season=>rankSeason(season,key)):rankSeason(chosen,key);
+  const filtered=ranked.filter(({c})=>!q||normalize(c.name).includes(q));
+  const top=$('top-ranks');top.replaceChildren();
+  const topThree=rankSeason(chosen,'total').slice(0,3);
+  for(let i=0;i<3;i++){
+    const row=element('div'),c=topThree[i]?.c;
+    row.append(element('span','medal '+['gold','silver','bronze'][i],String(i+1)),element('span','',c?c.name:'—'),element('span','',String(c?.total??'—')));top.append(row);
+  }
+  top.setAttribute('aria-label',topThree.length?'Top 3':'Még nincs ranglista');
   const tbody=$('leader-rows');tbody.replaceChildren();
   $('leader-count').textContent=collectors.length?filtered.length+' találat':'Nincs importálva';
-  if(!filtered.length){const tr=element('tr'),td=element('td','table-empty',collectors.length?'Nincs találat.':'A felhasználói adatok még nincsenek importálva.');td.colSpan=5;tr.append(td);tbody.append(tr)}
-  for(const {c,rank} of filtered){const tr=element('tr');for(const v of [rank,c.name,c.total,c.unique,c.completion==null?'—':c.completion+'%'])tr.append(element('td','',String(v??'—')));tbody.append(tr)}
-  const list=$('collector-list');list.replaceChildren();list.className=filtered.length?'':'empty-message';
-  if(!filtered.length)list.append(element('p','muted',collectors.length?'Nincs találat.':'A gyűjtők listája még nem elérhető.'));
-  for(const {c} of filtered)list.append(element('div','collector-row',c.name));
+  if(!filtered.length){const tr=element('tr'),td=element('td','table-empty',collectors.length?'Nincs találat.':'Még nincs importált adat.');td.colSpan=6;tr.append(td);tbody.append(tr)}
+  for(const {c,rank} of filtered){const tr=element('tr');for(const v of [rank,c.name,'Season '+c.season,c.total,c.unique,c.completion==null?'—':c.completion+'%'])tr.append(element('td','',String(v??'—')));tbody.append(tr)}
+  const list=$('collector-list');list.replaceChildren();
+  const people=new Map();
+  for(const c of collectors){if(q&&!normalize(c.name).includes(q))continue;const id=String(c.id??normalize(c.name));if(!people.has(id)||people.get(id).season<c.season)people.set(id,c)}
+  const matches=[...people.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'hu'));
+  list.className=matches.length?'':'empty-message';
+  if(!matches.length)list.append(element('p','muted',collectors.length?'Nincs találat.':'A gyűjtők listája még nem elérhető.'));
+  for(const c of matches)list.append(element('div','collector-row',c.name));
 }
 function updateSearchStatus(){
   const q=normalize(query.value), data=mode.value==='users'?collectors:cards;
-  $('search-status').textContent=q?(data.length?'A keresés a '+(mode.value==='users'?'felhasználók':'kártyák')+' között történik.':'Még nincs importált '+(mode.value==='users'?'felhasználói':'kártya')+' adat, így valódi találat sem lehet.'):'';
+  $('search-status').textContent=q?(data.length?'':'Még nincs importált adat.'):'';
 }
 function searchChanged(){renderCards();renderLeaders();updateSearchStatus()}
 mode.addEventListener('change',()=>{query.value='';query.placeholder=mode.value==='users'?'Twitch felhasználónév…':'Kártyanév vagy azonosító…';searchChanged()});
 query.addEventListener('input',searchChanged);
-$('global-search').addEventListener('submit',e=>{e.preventDefault();location.hash=mode.value==='users'?'leaderboard':'cards';searchChanged()});
+$('global-search').addEventListener('submit',e=>{e.preventDefault();if(mode.value==='cards'&&normalize(query.value)){cardSeason.value='all';star.value='all'}location.hash=mode.value==='users'?'leaderboard':'cards';searchChanged()});
 star.addEventListener('change',renderCards);sort.addEventListener('change',renderCards);$('leader-sort').addEventListener('change',renderLeaders);
-renderCards();renderLeaders();
+cardSeason.addEventListener('change',()=>{if(mode.value==='cards'){query.value='';updateSearchStatus()}renderCards()});
+star.addEventListener('change',()=>{if(mode.value==='cards'&&query.value){query.value='';updateSearchStatus();renderCards()}});
+leaderSeason.addEventListener('change',()=>{if(mode.value==='users'){query.value='';updateSearchStatus()}renderLeaders()});
+initSeasons();renderCards();renderLeaders();

@@ -61,3 +61,30 @@
 .gacha-card.is-active .card-picture{will-change:transform}
 @media(max-width:760px){.gacha-card.is-active .card-frame{transform:perspective(650px) translate3d(var(--card-x),calc(var(--card-y) - 5px),12px) rotateX(var(--card-rx)) rotateY(var(--card-ry)) scale(1.045)}}
 @media(prefers-reduced-motion:reduce){.gacha-card .card-frame,.gacha-card.is-active .card-frame{transform:none!important;transition:none!important;will-change:auto}.gacha-card{touch-action:pan-y}.gacha-card.is-active .card-picture{will-change:auto}}
+
+/* Refined header and compact archive controls. */
+.shell{margin-bottom:26px}
+.topbar{justify-content:flex-start;gap:18px;padding:14px 20px}
+.brand{font-family:"Comic Sans MS","Trebuchet MS",ui-rounded,system-ui,sans-serif;font-size:clamp(17px,1.65vw,23px);font-weight:800;letter-spacing:-.045em;line-height:1.13;flex-shrink:0;gap:9px}
+.brand small{font-family:inherit;font-weight:650;font-size:.73em;letter-spacing:.01em;color:#a55476}
+.brand-icon{width:44px;height:44px;object-fit:contain;flex:none;border-radius:12px}
+.nav{margin:0;gap:5px}
+.nav a{padding:10px 11px;transition:background .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+.home-button{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:11px 16px;white-space:nowrap;border:1px solid #bca4d9;border-radius:13px;background:linear-gradient(135deg,#7954a6,#9470ba);color:white;font-weight:750;font-size:.9rem;box-shadow:0 4px 11px #7854a62e;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.home-button span{font-size:1.3rem;line-height:1}
+.hero-copy h1{margin-bottom:4px}
+.overview{grid-template-columns:1.15fr 1fr}
+.leader-season{display:block;width:100%;max-width:230px;margin-bottom:12px;font-weight:650}
+.card-season{appearance:auto;min-height:46px;max-width:100%;padding:11px 18px;font-size:1rem;font-weight:750;color:#fff;background:#b63568;border:1px solid #a72c5b;border-radius:12px;box-shadow:0 3px 10px #b6356826;cursor:pointer}
+.card-season option{background:#fff9fc;color:var(--ink)}
+.button,.share-button,select:not(:disabled){transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
+@media(hover:hover) and (pointer:fine){.nav a:hover,.home-button:hover,.button:hover,.share-button:hover{transform:translateY(-2px);box-shadow:0 5px 13px #a84d7325}.card-season:hover{background:#a42d5a}}
+.nav a:active,.home-button:active,.button:active,.share-button:active{transform:scale(.97)}
+#gallery-status:empty{display:none}
+#detail-description:empty{display:none}
+.season-entry h3{margin:0}
+#season-list .season-entry+.season-entry{border-top:1px solid var(--line)}
+@media(max-width:1100px) and (min-width:761px){.topbar{flex-wrap:wrap;gap:10px}.brand{font-size:18px}.nav{gap:2px}.nav a{font-size:.77rem;padding:9px 7px}.home-button{font-size:.82rem;padding:10px 12px}.brand-icon{width:38px;height:38px}}
+@media(max-width:760px){.shell{margin:0 0 14px}.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 8px;padding:12px 10px 8px}.brand{font-size:clamp(15px,4vw,20px);gap:7px}.brand-icon{width:36px;height:36px}.home-button{grid-column:2;grid-row:1;margin:0;padding:8px 10px;font-size:clamp(.65rem,2.7vw,.82rem);min-height:42px}.nav{position:static;grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:0;box-shadow:none;padding:0;gap:4px;background:transparent}.nav a{min-height:44px;padding:7px 3px}.overview{grid-template-columns:1fr}.card-season{min-height:44px;padding:9px 11px;font-size:.85rem}.card-panel>.panel-heading{flex-wrap:wrap}.hero{min-height:155px}.hero-copy h1{margin:0}.global-search form .button{flex:1 1 auto}.global-search form select{flex:0 1 auto}.global-search form .search{flex:1 1 45%}}
+@media(max-width:340px){.home-button{white-space:normal;text-align:center;max-width:120px}.brand-icon{width:30px;height:30px}}
+@media(prefers-reduced-motion:reduce){.nav a,.home-button,.button,.share-button{transition:none!important;transform:none!important}}
