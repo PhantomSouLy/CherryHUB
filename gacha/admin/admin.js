@@ -86,3 +86,15 @@ $('verify-images').addEventListener('click',async()=>{
   if(session===current)status.textContent=ok+'/'+active.length+' kép elérhető · '+(bytes/1024/1024).toFixed(2)+' MB';
  }catch(e){if(session===current)status.textContent=e.message||'Képek nem elérhetők.';}finally{$('verify-images').disabled=false;}
 });
+
+$('se-test').addEventListener('click',async()=>{
+ const current=session,status=$('se-test-status'),button=$('se-test');if(!current||button.disabled)return;
+ button.disabled=true;status.textContent='Kapcsolat ellenőrzése…';
+ try{
+  await authorize(current);if(session!==current)return;
+  const r=await api('/functions/v1/gacha-se-connection-test',current.access_token,{method:'POST',body:'{}'});
+  if(session!==current)return;
+  const messages={account_verified:'JWT és Account ID rendben. A widget store közvetlen olvasása még nincs igazolva.',secrets_missing:'Hiányzik az egyik Supabase Secret.',account_format_invalid:'Az Account ID formátuma hibás.',account_mismatch:'A JWT másik csatornához tartozik.',account_response_unrecognized:'A csatorna válasza nem felismerhető.',connection_test_failed:'A kapcsolat ellenőrzése sikertelen.',streamelements_http_error:'StreamElements API hiba: '+String(r.upstreamStatus||'')};
+  status.textContent=messages[r.code]||'A kapcsolat nem igazolt.';
+ }catch(e){if(session===current)status.textContent='Teszt sikertelen ('+String(e.status||'kapcsolati hiba')+'). Jelentkezz be újra, ha lejárt a munkamenet.';}finally{button.disabled=false;}
+});
