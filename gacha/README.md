@@ -7,3 +7,5 @@ Standalone static page at /gacha/. Season 3 is the first archive. No homepage ch
 - Existing Cherry art reused for previews, no new final card assets.
 
 - Seasons derive from the catalog season index and all valid records (3+). Global search spans every season regardless of filters; card season and rarity selectors are local gallery filters; Top Leaderboard selects the ranking season. Search results show original per-season rank. Header uses copied homepage profile icon and local rounded font fallbacks. No footer text.
+
+- Mobile navigation (<=760px): search is expandable and collapsed by default; Cards/Collectors show only their own content; Leaderboard retains its season selector and top ranks, Seasons retains archive summary below the season list. Switching views scrolls to the top. Desktop layout is unchanged.

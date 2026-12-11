@@ -8,9 +8,9 @@
 <meta name="description" content="HappyCherryChan Twitch Gacha kártyaarchívum.">
 <title>Gacha Archive | HappyCherryChan</title>
 <link rel="icon" href="/gacha/assets/profile.png">
-<link rel="stylesheet" href="/gacha/gacha.css?v=4">
+<link rel="stylesheet" href="/gacha/gacha.css?v=5">
 <script defer src="/gacha/catalog.js?v=4"></script>
-<script defer src="/gacha/gacha.js?v=4"></script>
+<script defer src="/gacha/gacha.js?v=5"></script>
 </head>
 <body>
 <a class="skip" href="#main">Ugrás a tartalomra</a>
@@ -25,17 +25,17 @@
 </nav>
 <a class="home-button" href="/"><span aria-hidden="true">⌂</span> Vissza a főoldalra</a>
 </header>
-<main id="main">
+<main id="main" data-view="cards">
 <section class="hero" aria-labelledby="page-title">
 <img class="hero-cherry" src="/gacha/assets/cherry.webp" alt="" width="999" height="2600" decoding="async">
 <div class="hero-copy"><p class="eyebrow">HAPPYCHERRYCHAN · TWITCH GACHA</p><h1 id="page-title">Card Database</h1><div class="ornament" aria-hidden="true">❀</div></div>
 </section>
-<section class="panel global-search" aria-labelledby="search-title">
-<div><h2 id="search-title"><span class="symbol" aria-hidden="true">⌕</span> Kereső</h2></div>
+<section class="panel global-search" id="search-panel" aria-labelledby="search-title" data-mobile-expanded="false">
+<div class="search-heading"><h2 id="search-title"><span class="symbol" aria-hidden="true">⌕</span> Kereső</h2><button class="mobile-search-toggle" id="mobile-search-toggle" type="button" aria-expanded="false" aria-controls="global-search" aria-label="Kereső megnyitása"><span aria-hidden="true">⌄</span></button></div>
 <form id="global-search" role="search"><label class="sr-only" for="search-mode">Keresés típusa</label><select id="search-mode"><option value="users">Felhasználó</option><option value="cards">Kártya</option></select><label class="search"><span aria-hidden="true">⌕</span><input id="global-query" type="search" placeholder="Twitch felhasználónév…" aria-label="Keresési kifejezés" maxlength="100" autocomplete="off"></label><button class="button" type="submit">Keresés</button></form>
 <p id="search-status" class="small muted" role="status"></p></section>
 <div class="overview">
-<section class="panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Top Leaderboard</h2><a class="text-link" href="#leaderboard">Teljes lista ›</a></div><label class="sr-only" for="leader-season">Ranglista szezonja</label><select id="leader-season" class="leader-season"><option value="3">Season 3</option></select><div id="top-ranks" class="top-ranks" aria-label="Még nincs ranglista"><div><span class="medal gold">1</span><span>Hamarosan</span><span>—</span></div><div><span class="medal silver">2</span><span>Hamarosan</span><span>—</span></div><div><span class="medal bronze">3</span><span>Hamarosan</span><span>—</span></div></div></section>
+<section class="panel top-leader-panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Top Leaderboard</h2><a class="text-link" href="#leaderboard">Teljes lista ›</a></div><label class="sr-only" for="leader-season">Ranglista szezonja</label><select id="leader-season" class="leader-season"><option value="3">Season 3</option></select><div id="top-ranks" class="top-ranks" aria-label="Még nincs ranglista"><div><span class="medal gold">1</span><span>Hamarosan</span><span>—</span></div><div><span class="medal silver">2</span><span>Hamarosan</span><span>—</span></div><div><span class="medal bronze">3</span><span>Hamarosan</span><span>—</span></div></div></section>
 <section class="panel archive-summary"><h2><span class="symbol" aria-hidden="true">❀</span> Archive Overview</h2><div class="summary-metrics"><div><strong>—</strong><small>Kártyatípus</small></div><div><strong>—</strong><small>Gyűjtő</small></div><div><strong>—</strong><small>Kártya</small></div></div></section>
 </div>
 <section id="view-cards" class="view">

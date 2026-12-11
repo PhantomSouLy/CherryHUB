@@ -1,6 +1,18 @@
 'use strict';
 const pages = {cards:'Card Database',seasons:'Season Archive',leaderboard:'Leaderboard',collectors:'Collectors'};
 let lastView = null;
+const mobileLayout = matchMedia('(max-width:760px)');
+function setMobileSearch(open){
+  const panel=document.getElementById('search-panel'),toggle=document.getElementById('mobile-search-toggle');
+  panel.dataset.mobileExpanded=String(open);
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'Kereső bezárása':'Kereső megnyitása');
+}
+function resetMobileViewport(){
+  if(!mobileLayout.matches)return;
+  setMobileSearch(false);
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+}
 function renderView() {
   const hash = location.hash.slice(1);
   const tab = Object.prototype.hasOwnProperty.call(pages, hash) ? hash : 'cards';
@@ -11,10 +23,12 @@ function renderView() {
     if (link.dataset.tab === tab) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
+  document.getElementById('main').dataset.view=tab;
   const title = document.getElementById('page-title');
   title.textContent = pages[tab];
   document.title = pages[tab] + ' | HappyCherryChan Gacha Archive';
   if (lastView !== tab) {
+    if(lastView !== null)resetMobileViewport();
     const view = document.getElementById('view-' + tab);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches && typeof view.animate === 'function') {
       view.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
@@ -25,6 +39,11 @@ function renderView() {
 }
 window.addEventListener('hashchange', renderView);
 renderView();
+document.getElementById('mobile-search-toggle').addEventListener('click',()=>{
+  const open=document.getElementById('search-panel').dataset.mobileExpanded!=='true';
+  setMobileSearch(open);
+  if(open)document.getElementById('global-query').focus({preventScroll:true});
+});
 document.getElementById('share').addEventListener('click', async () => {
   const status = document.getElementById('share-status');
   const url = new URL('/gacha/#cards', location.origin).href;
@@ -206,7 +225,7 @@ function updateSearchStatus(){
 function searchChanged(){renderCards();renderLeaders();updateSearchStatus()}
 mode.addEventListener('change',()=>{query.value='';query.placeholder=mode.value==='users'?'Twitch felhasználónév…':'Kártyanév vagy azonosító…';searchChanged()});
 query.addEventListener('input',searchChanged);
-$('global-search').addEventListener('submit',e=>{e.preventDefault();if(mode.value==='cards'&&normalize(query.value)){cardSeason.value='all';star.value='all'}location.hash=mode.value==='users'?'leaderboard':'cards';searchChanged()});
+$('global-search').addEventListener('submit',e=>{e.preventDefault();if(mode.value==='cards'&&normalize(query.value)){cardSeason.value='all';star.value='all'}location.hash=mode.value==='users'?'leaderboard':'cards';searchChanged();if(mobileLayout.matches){query.blur();resetMobileViewport()}});
 star.addEventListener('change',renderCards);sort.addEventListener('change',renderCards);$('leader-sort').addEventListener('change',renderLeaders);
 cardSeason.addEventListener('change',()=>{if(mode.value==='cards'){query.value='';updateSearchStatus()}renderCards()});
 star.addEventListener('change',()=>{if(mode.value==='cards'&&query.value){query.value='';updateSearchStatus();renderCards()}});
