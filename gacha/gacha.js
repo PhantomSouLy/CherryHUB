@@ -236,18 +236,20 @@ initSeasons();renderCards();renderLeaders();
 /* Read-only live catalog, with static fallback and a 120-second in-memory cache.
    No live collection fetch until the StreamElements integration is configured. */
 let catalogFetchedAt=0,catalogLoading=false;
+const localImagePath=(entry,c)=>entry&&entry.source===c.source_image&&/^\/gacha\/assets\/cards\/season-\d+\/\d{3}\.webp$/.test(entry.path)?entry.path:null;
 async function refreshPublicCatalog(){
  if(catalogLoading||Date.now()-catalogFetchedAt<120000)return;
  const cfg=window.GACHA_ADMIN_CONFIG;if(!cfg?.url||!cfg?.publishableKey)return;
  catalogLoading=true;
  try{
   const read=async path=>{const r=await fetch(cfg.url+'/rest/v1/'+path,{headers:{apikey:cfg.publishableKey},signal:AbortSignal.timeout(8000),cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');return r.json();};
-  const [ss,cc]=await Promise.all([read('gacha_seasons?select=season,title,status&order=season.asc'),read('gacha_cards?select=season,card_id,name,stars,weight,source_image,image_path,thumbnail_path&order=season.asc,card_id.asc&limit=1000')]);
+  const [ss,cc,manifest,ranks]=await Promise.all([read('gacha_seasons?select=season,title,status&order=season.asc'),read('gacha_cards?select=season,card_id,name,stars,weight,source_image,image_path,thumbnail_path&order=season.asc,card_id.asc&limit=1000'),fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000),cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),read('gacha_public_rankings?select=season,username,display_name,total,unique_cards,completion,rank,stars1,stars2,stars3,stars4,stars5,stars6&order=season.asc,rank.asc&limit=1000').catch(()=>null)]);
   if(!Array.isArray(ss)||!Array.isArray(cc)||!ss.length||cc.length>=1000||!cc.length)throw Error('Incomplete catalog');
   const sums=new Map();for(const c of cc)sums.set(c.season,(sums.get(c.season)||0)+Number(c.weight));
-  const next=cc.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),image:c.image_path||c.source_image,thumbnail:c.thumbnail_path||null,dropChance:sums.get(c.season)?Number(c.weight)/sums.get(c.season)*100:0}));
+  const next=cc.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),image:localImagePath(manifest?.cards?.[c.season+':'+String(c.card_id).padStart(3,'0')],c)||c.image_path||c.source_image,thumbnail:c.thumbnail_path||null,dropChance:sums.get(c.season)?Number(c.weight)/sums.get(c.season)*100:0}));
   if(next.some(c=>!c.image||!Number.isInteger(c.stars)||!Number.isFinite(c.dropChance)))throw Error('Invalid catalog');
   const oldCard=cardSeason.value,oldLeader=leaderSeason.value,oldSelected=selected;
+  if(Array.isArray(ranks)&&ranks.length<1000)collectors.splice(0,collectors.length,...ranks.map(r=>({id:r.username,name:r.display_name,season:r.season,total:Number(r.total),unique:Number(r.unique_cards),completion:Number(r.completion),rank:Number(r.rank),rarity:[r.stars1,r.stars2,r.stars3,r.stars4,r.stars5,r.stars6].map(Number)})));
   cards.splice(0,cards.length,...next);seasons.splice(0,seasons.length,...ss.map(s=>s.season));
   initSeasons();if(oldCard==='all'||seasons.includes(Number(oldCard)))cardSeason.value=oldCard;if(seasons.includes(Number(oldLeader)))leaderSeason.value=oldLeader;
   selected=oldSelected?cards.find(c=>c.season===oldSelected.season&&c.id===oldSelected.id)||null:null;
@@ -255,3 +257,5 @@ async function refreshPublicCatalog(){
  }catch{/* Keep the last known catalog. Never replace it with an empty result. */}finally{catalogLoading=false;}
 }
 refreshPublicCatalog();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublicCatalog();});
+
+fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():null).then(m=>{if(!m?.cards)return;let changed=false;for(const c of cards){const entry=m.cards[c.season+':'+c.id];const path=localImagePath(entry,{source_image:c.image});if(path){c.image=path;changed=true;}}if(changed)renderCards();}).catch(()=>{});
