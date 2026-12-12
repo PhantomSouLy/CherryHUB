@@ -112,3 +112,25 @@
   main>.view .panel{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){.mobile-search-toggle span{transition:none!important}}
+
+/* Copyright footer shared by all archive tabs. */
+.gacha-footer{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:center;
+  gap:8px;
+  padding:17px 4px 8px;
+  font-size:.75rem;
+  line-height:1.5;
+  color:var(--muted);
+}
+.gacha-footer > span:first-child{color:inherit;font-size:inherit;text-align:left}
+.gacha-footer > span:nth-child(2){text-align:center}
+.gacha-footer > span:last-child{text-align:right}
+@media(max-width:760px){
+  .gacha-footer{padding:14px 12px 8px}
+}
+@media(max-width:520px){
+  .gacha-footer{grid-template-columns:1fr;gap:3px}
+  .gacha-footer > span:nth-child(n){text-align:center}
+}

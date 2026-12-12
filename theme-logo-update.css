@@ -239,3 +239,89 @@ html[data-theme="dark"] .hero-main-logo{
     font-size:9.5px !important;
   }
 }
+
+/* Twitch Gacha: independent purple CTA in the existing header. */
+.top-actions .twitch-gacha-btn {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  flex:0 0 auto;
+  min-height:40px;
+  padding:0 15px;
+  border:1px solid #a970ff;
+  border-radius:999px;
+  background:linear-gradient(125deg,#6430bc,#9146ff 55%,#7432d9);
+  color:#fff;
+  text-decoration:none;
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+  box-shadow:0 4px 14px rgba(100,48,188,.30);
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.twitch-gacha-btn svg,.twitch-gacha-btn span{position:relative;z-index:1}
+.twitch-gacha-btn svg{flex:none;transition:transform .22s ease}
+.twitch-gacha-btn::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.32) 49%,transparent 73%);
+  transform:translateX(-120%);
+  pointer-events:none;
+}
+.twitch-gacha-btn::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  box-shadow:inset 0 0 13px rgba(223,192,255,.52);
+  opacity:.25;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference){
+  .twitch-gacha-btn::before{animation:twitch-gacha-shine 4.2s ease-in-out infinite}
+  .twitch-gacha-btn::after{animation:twitch-gacha-glow 2.8s ease-in-out infinite}
+}
+@keyframes twitch-gacha-shine{
+  0%,48%{transform:translateX(-120%)}
+  78%,100%{transform:translateX(120%)}
+}
+@keyframes twitch-gacha-glow{0%,100%{opacity:.25}50%{opacity:.85}}
+@media (hover:hover) and (pointer:fine){
+  .top-actions .twitch-gacha-btn:hover{
+    color:#fff;
+    background:linear-gradient(125deg,#7134d5,#9146ff 55%,#7833e1);
+    transform:translateY(-2px) scale(1.035);
+    box-shadow:0 6px 21px rgba(145,70,255,.55);
+  }
+  .twitch-gacha-btn:hover svg{transform:rotate(-8deg) scale(1.13)}
+  .twitch-gacha-btn:hover::after{opacity:1}
+}
+.top-actions .twitch-gacha-btn:focus-visible{
+  outline:3px solid #a970ff;
+  outline-offset:3px;
+  box-shadow:0 5px 20px rgba(145,70,255,.5);
+}
+.top-actions .twitch-gacha-btn:active{transform:scale(.97)}
+@media (max-width:760px){
+  .topbar{grid-template-columns:minmax(0,1fr) auto auto !important}
+  .topbar > .brand{grid-column:1;grid-row:1}
+  .topbar > .top-actions{display:contents}
+  .top-actions .menu-toggle{grid-column:2;grid-row:1}
+  .top-actions .theme-toggle{grid-column:3;grid-row:1}
+  .top-actions .twitch-gacha-btn{
+    grid-column:1/-1;
+    grid-row:2;
+    min-height:40px;
+    font-size:12px;
+    border-radius:13px;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .top-actions .twitch-gacha-btn,.top-actions .twitch-gacha-btn:hover,.top-actions .twitch-gacha-btn:active,.twitch-gacha-btn svg,.twitch-gacha-btn:hover svg{transition:none;transform:none}
+  .twitch-gacha-btn::before,.twitch-gacha-btn::after{animation:none}
+}
