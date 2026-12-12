@@ -267,7 +267,7 @@ initSeasons();renderCards();renderLeaders();renderArchiveSummary();
 
 /* Read-only live catalog, with static fallback and a 120-second in-memory cache.
    No live collection fetch until the StreamElements integration is configured. */
-let catalogFetchedAt=0,catalogLoading=false;
+let catalogFetchedAt=0,catalogLoading=false,catalogSignature=null;
 const localImagePath=(entry,c)=>entry&&entry.source===c.source_image&&/^\/gacha\/assets\/cards\/season-\d+\/\d{3}\.webp$/.test(entry.path)?entry.path:null;
 async function refreshPublicCatalog(){
  if(catalogLoading||Date.now()-catalogFetchedAt<120000)return;
@@ -277,6 +277,8 @@ async function refreshPublicCatalog(){
   const read=async path=>{const r=await fetch(cfg.url+'/rest/v1/'+path,{headers:{apikey:cfg.publishableKey},signal:AbortSignal.timeout(8000),cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');return r.json();};
   const [ss,cc,manifest,ranks]=await Promise.all([read('gacha_seasons?select=season,title,status&order=season.asc'),read('gacha_cards?select=season,card_id,name,stars,weight,source_image,image_path,thumbnail_path&active=eq.true&order=season.asc,card_id.asc&limit=1000'),fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000),cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),read('gacha_public_rankings?select=season,username,display_name,total,unique_cards,completion,rank,stars1,stars2,stars3,stars4,stars5,stars6&order=season.asc,rank.asc&limit=1000').catch(()=>null)]);
   if(!Array.isArray(ss)||!Array.isArray(cc)||!ss.length||cc.length>=1000||!cc.length)throw Error('Incomplete catalog');
+  const signature=JSON.stringify([ss,cc,manifest,ranks]);
+  if(signature===catalogSignature){catalogFetchedAt=Date.now();return;}
   const sums=new Map();for(const c of cc)sums.set(c.season,(sums.get(c.season)||0)+Number(c.weight));
   const next=cc.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),image:localImagePath(manifest?.cards?.[c.season+':'+String(c.card_id).padStart(3,'0')],c)||c.image_path||c.source_image,thumbnail:c.thumbnail_path||null,dropChance:sums.get(c.season)?Number(c.weight)/sums.get(c.season)*100:0}));
   if(next.some(c=>!c.image||!Number.isInteger(c.stars)||!Number.isFinite(c.dropChance)))throw Error('Invalid catalog');
@@ -285,9 +287,13 @@ async function refreshPublicCatalog(){
   cards.splice(0,cards.length,...next);seasons.splice(0,seasons.length,...ss.map(s=>s.season));
   initSeasons();if(oldCard==='all'||seasons.includes(Number(oldCard)))cardSeason.value=oldCard;if(!firstLoad&&seasons.includes(Number(oldLeader)))leaderSeason.value=oldLeader;else if(ss.some(s=>s.status==='active'))leaderSeason.value=String(ss.find(s=>s.status==='active').season);
   selected=oldSelected?cards.find(c=>c.season===oldSelected.season&&c.id===oldSelected.id)||null:null;
-  renderCards();renderLeaders();renderArchiveSummary(ranks);catalogFetchedAt=Date.now();
+  renderCards();renderLeaders();renderArchiveSummary(ranks);catalogSignature=signature;catalogFetchedAt=Date.now();
  }catch{/* Keep the last known catalog. Never replace it with an empty result. */}finally{catalogLoading=false;}
 }
-refreshPublicCatalog();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublicCatalog();});
+refreshPublicCatalog();
+function pollPublicCatalog(){if(!document.hidden)refreshPublicCatalog();}
+setInterval(pollPublicCatalog,30000);
+document.addEventListener('visibilitychange',pollPublicCatalog);
+window.addEventListener('focus',pollPublicCatalog);
 
 fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():null).then(m=>{if(!m?.cards)return;let changed=false;for(const c of cards){const entry=m.cards[c.season+':'+c.id];const path=localImagePath(entry,{source_image:c.image});if(path){c.image=path;changed=true;}}if(changed)renderCards();}).catch(()=>{});

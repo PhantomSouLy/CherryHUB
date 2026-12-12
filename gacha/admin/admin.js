@@ -14,7 +14,7 @@ async function api(path,token,options={}){
   if(!res.ok){const err=Error('Request rejected');err.status=res.status;throw err;}
   const body=await res.text();return body?JSON.parse(body):null;
 }
-function lock(message){session=null;seasonStatus=null;$('season-catalog-text').value='';$('season-catalog-file').value='';$('season-message').textContent='';$('final-backups').replaceChildren();$('pause-confirm').checked=false;$('reset-confirm').checked=false;$('auto-code').value='';$('auto-code').type='password';$('auto-copy').disabled=true;$('auto-status').textContent='';$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
+function lock(message){session=null;seasonStatus=null;$('auto-checked').textContent='';$('bridge-health').textContent='Állapot lekérése…';$('season-catalog-text').value='';$('season-catalog-file').value='';$('season-message').textContent='';$('final-backups').replaceChildren();$('pause-confirm').checked=false;$('reset-confirm').checked=false;$('auto-code').value='';$('auto-code').type='password';$('auto-copy').disabled=true;$('auto-status').textContent='';$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
 async function show(data){
   const token=data.access_token;
   const seasons=await api('/rest/v1/gacha_seasons?status=in.(active,draft)&select=season,title,last_sync_at,status&order=season.desc',token);
@@ -145,16 +145,36 @@ $('bridge-receive').addEventListener('click',async()=>{
  }catch{if(session===current)status.textContent='Import sikertelen vagy elutasítva. A meglévő adatok nem törlődnek.';}finally{button.disabled=false;}
 });
 
+let autoStatusRequest=0, autoStatusPending=0;
 async function refreshAutoStatus(){
- const current=session;if(!current)return;
- const rows=await api('/rest/v1/gacha_auto_bridge?season=eq.'+activeSeason+'&select=enabled,expires_at,last_received_at,last_result',current.access_token);
- if(session!==current)return;
- const r=rows[0];const live=r?.enabled&&Date.parse(r.expires_at)>Date.now();
- const recent=r?.last_received_at&&Date.now()-Date.parse(r.last_received_at)<12*60000;
- $('auto-status').textContent=!live?'Kikapcsolva / lejárt':(recent?'Aktív · utolsó fogadás: ':'Kulcs aktív · nincs friss fogadás: ')+(r.last_received_at?new Date(r.last_received_at).toLocaleString('hu-HU'):'—')+' · Lejár: '+new Date(r.expires_at).toLocaleString('hu-HU');
- if(live&&r.last_result)$('auto-status').textContent+=' · '+r.last_result.users+' gyűjtő, '+r.last_result.total+' kártya';
+ const current=session,season=activeSeason;if(!current||season===null)return;
+ const request=++autoStatusRequest;autoStatusPending++;
+ try{
+  const [rows,seasons]=await Promise.all([
+   api('/rest/v1/gacha_auto_bridge?season=eq.'+season+'&select=enabled,expires_at,last_received_at,last_result',current.access_token,{signal:AbortSignal.timeout(10000)}),
+   api('/rest/v1/gacha_seasons?season=eq.'+season+'&select=last_sync_at,status',current.access_token,{signal:AbortSignal.timeout(10000)})
+  ]);
+  if(session!==current||activeSeason!==season||request!==autoStatusRequest)return;
+  const r=rows[0],s=seasons[0],live=r?.enabled&&Date.parse(r.expires_at)>Date.now();
+  const recent=live&&r?.last_received_at&&Date.now()-Date.parse(r.last_received_at)<12*60000;
+  $('auto-status').textContent=!live?'Kikapcsolva / lejárt':(recent?'Aktív · utolsó fogadás: ':'Kulcs aktív · nincs friss fogadás: ')+(r.last_received_at?new Date(r.last_received_at).toLocaleString('hu-HU'):'—')+' · Lejár: '+new Date(r.expires_at).toLocaleString('hu-HU');
+  if(live&&r.last_result)$('auto-status').textContent+=' · '+r.last_result.users+' gyűjtő, '+r.last_result.total+' kártya';
+  $('sync-time').textContent=s?.last_sync_at?new Date(s.last_sync_at).toLocaleString('hu-HU'):'Még nem szinkronizált';
+  $('bridge-health').textContent=recent?'Auto Bridge online':live?'Nincs friss adat':'Auto Bridge kikapcsolva';
+  $('auto-checked').textContent='Állapot ellenőrizve: '+new Date().toLocaleTimeString('hu-HU')+' · Automatikus ellenőrzés 30 mp-enként.';
+  if(live&&!recent)$('auto-checked').textContent+=' Nyisd meg a privát Data Bridge-et, és ellenőrizd, hogy fut-e.';
+ }catch(e){
+  if(session===current&&activeSeason===season&&request===autoStatusRequest){
+   $('auto-checked').textContent=e.status===401?'A munkamenet lejárt. Jelentkezz be újra.':'Az állapot lekérése sikertelen; a következő ellenőrzés automatikus.';
+   $('bridge-health').textContent='Állapot nem ellenőrizhető';
+  }
+ }finally{autoStatusPending--;}
 }
-$('auto-refresh').addEventListener('click',()=>refreshAutoStatus().catch(()=>{$('auto-status').textContent='Állapot lekérése sikertelen.';}));
+function pollAutoStatus(){if(session&&!document.hidden&&!autoStatusPending)refreshAutoStatus();}
+setInterval(pollAutoStatus,30000);
+document.addEventListener('visibilitychange',pollAutoStatus);
+window.addEventListener('focus',pollAutoStatus);
+$('auto-refresh').addEventListener('click',()=>refreshAutoStatus());
 $('auto-create').addEventListener('click',async()=>{
  const current=session,button=$('auto-create');if(!current||button.disabled)return;
  if(!confirm('Új 30 napos kulcs létrehozása? A korábbi automatikus kulcs érvénytelenné válik.'))return;
