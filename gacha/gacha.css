@@ -118,20 +118,42 @@
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   align-items:center;
-  gap:8px;
-  padding:17px 4px 8px;
-  font-size:.75rem;
+  gap:10px;
+  margin-top:14px;
+  padding:12px 16px;
+  border:1px solid rgba(166,108,139,.38);
+  border-radius:14px;
+  background:rgba(255,248,252,.94);
+  backdrop-filter:blur(8px);
+  box-shadow:0 6px 18px rgba(168,77,115,.10);
+  font-size:.78rem;
+  font-weight:600;
   line-height:1.5;
-  color:var(--muted);
+  color:#6f4055;
+}
+.gacha-footer > span{
+  display:block;
+  min-width:0;
+  padding:6px 10px;
+  border-radius:10px;
+  background:rgba(255,255,255,.4);
+  overflow-wrap:anywhere;
 }
 .gacha-footer > span:first-child{color:inherit;font-size:inherit;text-align:left}
 .gacha-footer > span:nth-child(2){text-align:center}
 .gacha-footer > span:last-child{text-align:right}
+html[data-theme="dark"] .gacha-footer{
+  border-color:rgba(255,190,220,.25);
+  background:rgba(34,18,29,.94);
+  box-shadow:0 6px 18px rgba(0,0,0,.22);
+  color:#efd3e1;
+}
+html[data-theme="dark"] .gacha-footer > span{background:rgba(255,255,255,.05)}
 @media(max-width:760px){
-  .gacha-footer{padding:14px 12px 8px}
+  .gacha-footer{margin:12px 10px 0;padding:10px;gap:6px}
 }
 @media(max-width:520px){
-  .gacha-footer{grid-template-columns:1fr;gap:3px}
+  .gacha-footer{grid-template-columns:1fr;gap:5px}
   .gacha-footer > span:nth-child(n){text-align:center}
 }
 
