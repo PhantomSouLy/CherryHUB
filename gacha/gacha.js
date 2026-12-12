@@ -18,8 +18,8 @@
 })();
 // Archive season numbering starts at 1; retain source IDs for storage and imports.
 const seasonNumber = id => Number(id) - 2;
-const seasonLabel = id => 'Season ' + seasonNumber(id);
-const pages = {cards:'Card Database',seasons:'Season Archive',leaderboard:'Leaderboard',collectors:'Collectors'};
+const seasonLabel = id => 'Season ' + seasonNumber(id) + (seasonNumber(id)===1?' · Autumn Edition':'');
+const pages = {cards:'Card Database',seasons:'Seasons',leaderboard:'Leaderboard',collectors:'Collectors'};
 let lastView = null;
 const mobileLayout = matchMedia('(max-width:760px)');
 function setMobileSearch(open){
@@ -219,7 +219,9 @@ function rankSeason(season,key){
 function renderLeaders(){
   const q=getQuery('users'), key=$('leader-sort').value, chosen=Number(leaderSeason.value);
   const ranked=q?seasons.flatMap(season=>rankSeason(season,key)):rankSeason(chosen,key);
-  const filtered=ranked.filter(({c})=>!q||normalize(c.name).includes(q));
+  // Cap the displayed leaderboard, not the underlying collector data.
+  // Explicit username searches may still find collectors outside the default top 50.
+  const filtered=ranked.filter(({c})=>!q||normalize(c.name).includes(q)).slice(0,50);
   const top=$('top-ranks');top.replaceChildren();
   const topThree=rankSeason(chosen,'total').slice(0,3);
   for(let i=0;i<3;i++){
