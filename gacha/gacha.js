@@ -1,4 +1,21 @@
 'use strict';
+/* Shared preference with the CherryHUB homepage; apply before archive rendering. */
+(function initGachaTheme(){
+  const root=document.documentElement, button=document.getElementById('gacha-theme-toggle');
+  const key='cherryhub-theme', meta=document.querySelector('meta[name="theme-color"]');
+  function apply(theme,save=false){
+    const dark=theme==='dark';
+    root.dataset.theme=dark?'dark':'light';
+    if(save){try{localStorage.setItem(key,root.dataset.theme)}catch{}}
+    button.textContent=dark?'☀️ Light Mode':'🌙 Dark Mode';
+    button.setAttribute('aria-label',dark?'Light Mode bekapcsolása':'Dark Mode bekapcsolása');
+    button.setAttribute('aria-pressed',String(dark));
+    meta?.setAttribute('content',dark?'#140811':'#fff0f5');
+  }
+  apply(root.dataset.theme);
+  button.addEventListener('click',()=>apply(root.dataset.theme==='dark'?'light':'dark',true));
+  window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue)});
+})();
 // Archive season numbering starts at 1; retain source IDs for storage and imports.
 const seasonNumber = id => Number(id) - 2;
 const seasonLabel = id => 'Season ' + seasonNumber(id);
@@ -29,7 +46,7 @@ function renderView() {
   document.getElementById('main').dataset.view=tab;
   const title = document.getElementById('page-title');
   title.textContent = pages[tab];
-  document.title = pages[tab] + ' | HappyCherryChan Gacha Archive';
+  document.title = pages[tab] + ' | HappyCherryChan Twitch Gacha';
   if (lastView !== tab) {
     if(lastView !== null)resetMobileViewport();
     const view = document.getElementById('view-' + tab);
@@ -52,7 +69,7 @@ document.getElementById('share').addEventListener('click', async () => {
   const url = new URL('/gacha/#cards', location.origin).href;
   try {
     if (navigator.share) {
-      await navigator.share({title:'HappyCherryChan Gacha Archive',url});
+      await navigator.share({title:'HappyCherryChan Twitch Gacha',url});
       status.textContent = '';
       return;
     }
@@ -234,7 +251,17 @@ star.addEventListener('change',renderCards);sort.addEventListener('change',rende
 cardSeason.addEventListener('change',()=>{if(mode.value==='cards'){query.value='';updateSearchStatus()}renderCards()});
 star.addEventListener('change',()=>{if(mode.value==='cards'&&query.value){query.value='';updateSearchStatus();renderCards()}});
 leaderSeason.addEventListener('change',()=>{if(mode.value==='users'){query.value='';updateSearchStatus()}renderLeaders()});
-initSeasons();renderCards();renderLeaders();
+/* Archive-wide totals are independent of the current search and season filter.
+   The static catalog can show card/season counts, but not live opening totals. */
+const metricFormat=new Intl.NumberFormat('hu-HU');
+function renderArchiveSummary(ranks){
+  $('archive-card-count').textContent=metricFormat.format(cards.length);
+  $('archive-season-count').textContent=metricFormat.format(new Set(seasons).size);
+  if(ranks===undefined)return;
+  const complete=Array.isArray(ranks)&&ranks.length<1000&&ranks.every(r=>r.stars5!=null&&Number.isSafeInteger(Number(r.stars5))&&Number(r.stars5)>=0);
+  $('archive-five-count').textContent=complete?metricFormat.format(ranks.reduce((sum,r)=>sum+Number(r.stars5),0)):'—';
+}
+initSeasons();renderCards();renderLeaders();renderArchiveSummary();
 
 /* Read-only live catalog, with static fallback and a 120-second in-memory cache.
    No live collection fetch until the StreamElements integration is configured. */
@@ -246,7 +273,7 @@ async function refreshPublicCatalog(){
  catalogLoading=true;
  try{
   const read=async path=>{const r=await fetch(cfg.url+'/rest/v1/'+path,{headers:{apikey:cfg.publishableKey},signal:AbortSignal.timeout(8000),cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');return r.json();};
-  const [ss,cc,manifest,ranks]=await Promise.all([read('gacha_seasons?select=season,title,status&order=season.asc'),read('gacha_cards?select=season,card_id,name,stars,weight,source_image,image_path,thumbnail_path&order=season.asc,card_id.asc&limit=1000'),fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000),cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),read('gacha_public_rankings?select=season,username,display_name,total,unique_cards,completion,rank,stars1,stars2,stars3,stars4,stars5,stars6&order=season.asc,rank.asc&limit=1000').catch(()=>null)]);
+  const [ss,cc,manifest,ranks]=await Promise.all([read('gacha_seasons?select=season,title,status&order=season.asc'),read('gacha_cards?select=season,card_id,name,stars,weight,source_image,image_path,thumbnail_path&active=eq.true&order=season.asc,card_id.asc&limit=1000'),fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000),cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),read('gacha_public_rankings?select=season,username,display_name,total,unique_cards,completion,rank,stars1,stars2,stars3,stars4,stars5,stars6&order=season.asc,rank.asc&limit=1000').catch(()=>null)]);
   if(!Array.isArray(ss)||!Array.isArray(cc)||!ss.length||cc.length>=1000||!cc.length)throw Error('Incomplete catalog');
   const sums=new Map();for(const c of cc)sums.set(c.season,(sums.get(c.season)||0)+Number(c.weight));
   const next=cc.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),image:localImagePath(manifest?.cards?.[c.season+':'+String(c.card_id).padStart(3,'0')],c)||c.image_path||c.source_image,thumbnail:c.thumbnail_path||null,dropChance:sums.get(c.season)?Number(c.weight)/sums.get(c.season)*100:0}));
@@ -256,7 +283,7 @@ async function refreshPublicCatalog(){
   cards.splice(0,cards.length,...next);seasons.splice(0,seasons.length,...ss.map(s=>s.season));
   initSeasons();if(oldCard==='all'||seasons.includes(Number(oldCard)))cardSeason.value=oldCard;if(!firstLoad&&seasons.includes(Number(oldLeader)))leaderSeason.value=oldLeader;else if(ss.some(s=>s.status==='active'))leaderSeason.value=String(ss.find(s=>s.status==='active').season);
   selected=oldSelected?cards.find(c=>c.season===oldSelected.season&&c.id===oldSelected.id)||null:null;
-  renderCards();renderLeaders();catalogFetchedAt=Date.now();
+  renderCards();renderLeaders();renderArchiveSummary(ranks);catalogFetchedAt=Date.now();
  }catch{/* Keep the last known catalog. Never replace it with an empty result. */}finally{catalogLoading=false;}
 }
 refreshPublicCatalog();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublicCatalog();});
