@@ -286,9 +286,9 @@ $('season-activate').addEventListener('click',()=>runSeasonAction('season-activa
 }));
 
 const discLabels={
-  enabled:'Enable Community Discovery',progress:'Show Discovery Progress',
-  show_first:'Show First Discoverer',recent:'Show Recent Discoveries',
-  board:'Show Discovery Leaderboard',reveal_end:'Reveal Cards on Season End'
+  enabled:'Közösségi felfedezés engedélyezése',progress:'Felfedezési folyamatjelző megjelenítése',
+  show_first:'Első felfedező megjelenítése',recent:'Legutóbbi felfedezések megjelenítése',
+  board:'Felfedezők ranglistájának megjelenítése',reveal_end:'Összes kártya felfedése a szezon végén'
 };
 function clearDiscovery(){
   $('disc-controls').disabled=true;
@@ -302,7 +302,7 @@ function discCall(token,season,action,data={}){
     body:JSON.stringify({p_season:season,p_action:action,p_data:data})});
 }
 function showStats(r){
-  $('disc-state').textContent='Season '+seasonNumber(r.season)+' (ID '+r.season+') · '+r.found+'/'+r.total+' · '+r.percent+
+  $('disc-state').textContent=seasonNumber(r.season)+'. szezon (azonosító: '+r.season+') · '+r.found+'/'+r.total+' · '+Number(r.percent).toLocaleString('hu-HU')+
     '% · Kézi felfedés: '+r.manual.length+' · Privát képek: '+r.private_images.length;
 }
 async function loadDiscovery(current,s){
@@ -317,7 +317,7 @@ async function loadDiscovery(current,s){
     }
     for(const c of cards.filter(c=>c.active))$('disc-card').add(new Option(c.id+' · '+c.name,c.id));
     showStats(r);$('disc-controls').disabled=false;
-  }catch{if(session===current)$('disc-state').textContent='A Discovery szolgáltatás nem érhető el.';}
+  }catch{if(session===current)$('disc-state').textContent='A közösségi felfedezés nem érhető el.';}
 }
 async function privateWebp(card){
   const res=await fetch(card.source,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
@@ -342,7 +342,7 @@ $('disc-controls').addEventListener('click',e=>{
   if(!button||$('disc-controls').disabled)return;
   const action=button.dataset.action,season=activeSeason,card=$('disc-card');
   const label=button.textContent+(action==='reveal'?' · '+card.selectedOptions[0]?.text:'');
-  if(!['recalculate','export'].includes(action)&&!confirm(seasonLabel(season)+' · '+label+'?'+
+  if(!['recalculate','export'].includes(action)&&!confirm(seasonNumber(season)+'. szezon · '+label+'?'+
     (action==='key'?' A régi eseménykulcs érvényét veszti.':'')+
     (action==='settings'&&!$('disc-enabled').checked?' Minden lap látható lesz.':'')))return;
   const data=Object.fromEntries(Object.keys(discLabels).map(k=>[k,$('disc-'+k).checked]));
@@ -366,7 +366,7 @@ $('disc-controls').addEventListener('click',e=>{
       if(!valid())return;
       if(action==='key'){
         $('disc-key').value=result.key;
-        $('disc-state').textContent='Másold ki az új kulcsot most. Belső Season ID '+season;
+        $('disc-state').textContent='Másold ki az új kulcsot most. Belső szezonazonosító: '+season;
         return;
       }
       if(action==='disable_key')$('disc-key').value='';

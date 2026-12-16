@@ -1,27 +1,27 @@
 <!doctype html>
-<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#fff0f5"><title>Gacha Admin | HappyCherryChan</title><link rel="icon" href="../assets/profile.png"><link rel="stylesheet" href="../gacha.css?v=5"><link rel="stylesheet" href="admin.css?v=3"><link rel="stylesheet" href="../discovery.css?v=1"><script defer src="config.js?v=2"></script><script defer src="admin.js?v=10"></script></head>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#fff0f5"><title>Gacha Admin | HappyCherryChan</title><link rel="icon" href="../assets/profile.png"><link rel="stylesheet" href="../gacha.css?v=5"><link rel="stylesheet" href="admin.css?v=3"><link rel="stylesheet" href="../discovery.css?v=1"><script defer src="config.js?v=2"></script><script defer src="admin.js?v=11"></script></head>
 <body><div class="shell admin-shell"><header class="topbar"><a class="brand" href="../"><img class="brand-icon" src="../assets/profile.png" alt=""><span>HappyCherryChan<small>Gacha Admin</small></span></a><a class="home-button" href="../">Vissza az archívumba</a></header><main id="main">
 <section class="hero"><img class="hero-cherry" src="../assets/cherry.webp" alt=""><div class="hero-copy"><p class="eyebrow">GACHA MANAGEMENT</p><h1>Admin Center</h1></div></section>
 <section class="panel login-panel" id="login"><h2>Admin bejelentkezés</h2><form id="login-form"><label for="username">Felhasználónév</label><input id="username" autocomplete="username" required maxlength="80"><label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password" required maxlength="256"><button class="button" id="login-button" type="submit" disabled>Belépés</button></form><p id="login-status" role="status">A hitelesítés konfigurálása szükséges.</p></section>
 <div id="dashboard" hidden><section class="panel"><div class="panel-heading"><h2>System Status</h2><button class="button" id="logout" type="button">Kijelentkezés</button></div><div class="admin-metrics"><div><small>Aktuális katalógus</small><strong id="active-season">—</strong></div><div><small>Kártyák</small><strong id="card-count">—</strong></div><div><small>StreamElements</small><strong id="bridge-health">Állapot lekérése…</strong></div><div><small>Utolsó szinkron</small><strong id="sync-time">—</strong></div></div></section>
 <section class="panel" id="discovery-admin">
-<h2>Community Discovery Management</h2>
+<h2>Közösségi felfedezés kezelése</h2>
 <output id="disc-state" role="status"></output>
 <fieldset id="disc-controls" disabled>
 <div id="disc-options" class="discovery-actions"></div>
 <div class="discovery-actions">
 <button class="button" data-action="settings">Beállítások mentése</button>
 <select id="disc-card" aria-label="Kártya"></select>
-<button class="button" data-action="reveal">Reveal Selected Card</button>
-<button class="button" data-action="all">Reveal All Cards</button>
-<button class="button" data-action="restore">Restore Automatic Discovery Visibility</button>
-<button class="button" data-action="recalculate">Recalculate Discovery Statistics</button>
-<button class="button" data-action="sync">Sync Discovery Data</button>
-<button class="button" data-action="export">Export Discovery Data</button>
+<button class="button" data-action="reveal">Kiválasztott kártya felfedése</button>
+<button class="button" data-action="all">Összes kártya felfedése</button>
+<button class="button" data-action="restore">Kézi felfedések visszavonása</button>
+<button class="button" data-action="recalculate">Felfedezési statisztikák újraszámolása</button>
+<button class="button" data-action="sync">Felfedezési adatok szinkronizálása</button>
+<button class="button" data-action="export">Felfedezési adatok exportálása</button>
 <button class="button" data-action="archive">Privát WebP-mentés</button>
 </div>
 <p>A szinkron a szerverre már beérkezett gyűjteményeket ellenőrzi. A privát mentés a lezáráshoz szükséges képeket tárolja.</p>
-<details><summary>First Discoverer · privát widget</summary>
+<details><summary>Első felfedező · privát widget</summary>
 <div class="discovery-actions">
 <button class="button" data-action="key">Új eseménykulcs</button>
 <button class="button" data-action="disable_key">Kulcs letiltása</button>
