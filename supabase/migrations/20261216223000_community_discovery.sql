@@ -1,9 +1,9 @@
 -- Apply once to a staging clone first. No changes to historical seasons.
 begin;
-do $ begin
+do $guard$ begin
  if (select md5(prosrc) from pg_proc where oid='public.gacha_rollover(uuid,integer,integer,text,jsonb)'::regprocedure)
  is distinct from '06d16e92b26f70e4e3e0313222a1e252' then raise exception 'Rebase discovery on current rollover first'; end if;
-end $;
+end $guard$;
 create schema cherry_discovery;
 revoke all on schema cherry_discovery from public,anon,authenticated;
 create table cherry_discovery.settings(
