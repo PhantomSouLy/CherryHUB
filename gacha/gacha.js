@@ -83,18 +83,13 @@ document.getElementById('share').addEventListener('click', async () => {
   }
   status.textContent = 'Megosztható link: ' + url;
 });
-/* Rarity preview and future archive search. Preview records never enter the real catalog. */
+// The public catalog is empty until a filtered response arrives.
 const $ = id => document.getElementById(id);
-const catalog = window.CHERRY_GACHA || {cards:[],collectors:[]};
-const previews = Array.from({length:6}, (_, i) => ({
-  id:'preview-'+(i+1), name:(i+1)+' csillagos előnézet', stars:i+1,
-  image:'/gacha/assets/cherry.webp', description:'', preview:true
-}));
-const cards = Array.isArray(catalog.cards) ? catalog.cards.filter(c => c && Number.isInteger(c.season) && c.season>=3 && Number.isInteger(c.stars) && c.stars>=1 && c.stars<=6) : [];
-const collectors = Array.isArray(catalog.collectors) ? catalog.collectors.filter(c=>c && Number.isInteger(c.season) && c.season>=3) : [];
+let discovery = new Map();
+const cards=[],collectors=[];
 const mode = $('search-mode'), query = $('global-query'), star = $('star-filter'), sort = $('card-sort');
 const cardSeason=$('card-season'), leaderSeason=$('leader-season');
-const seasons=[...new Set([3,...(Array.isArray(catalog.seasons)?catalog.seasons:[]),...cards.map(c=>c.season),...collectors.map(c=>c.season)].filter(s=>Number.isInteger(s)&&s>=3))].sort((a,b)=>a-b);
+const seasons=[3];
 let selected = null;
 const normalize = v => String(v ?? '').trim().toLocaleLowerCase('hu-HU');
 const getQuery = type => mode.value===type ? normalize(query.value) : '';
@@ -129,6 +124,16 @@ function makeCard(card, detail=false) {
   button.setAttribute('aria-label',card.name+', '+card.stars+' csillag'+(card.preview?', tesztkártya':''));
   if(!detail)button.setAttribute('aria-pressed',String(selected===card));
   const frame=element('span','card-frame'), art=element('span','card-window'), img=element('img','card-picture'+(card.preview?' demo-picture':''));
+  if(card.hidden){
+    button.classList.add('unknown');
+    button.disabled=true;
+    button.removeAttribute('aria-pressed');
+    art.textContent='?';
+    frame.append(art,element('span','card-stars','★'.repeat(card.stars)));
+    button.append(frame,element('span','card-name','Undiscovered'));
+    return button;
+  }
+  if(!card.preview)backupArt(img,card);
   img.alt='';img.src=(!detail&&card.thumbnail)||card.image;img.draggable=false;img.loading=detail?'eager':'lazy';img.decoding='async';
   art.append(img);frame.append(art,element('span','card-foil'));
   const stars=element('span','card-stars','★'.repeat(card.stars));stars.setAttribute('aria-hidden','true');frame.append(stars);
@@ -194,7 +199,7 @@ function selectCard(card) {
   selected=card;
   $('detail-card').replaceChildren(makeCard(card,true));
   $('detail-name').textContent=card.name;
-  $('detail-description').textContent=card.description||'';
+  $('detail-description').textContent=card.first ? 'First discovered by: '+card.first+' · '+dateOf(card) : card.description||'';
   $('detail-rarity').textContent='★'.repeat(card.stars);
   $('detail-season').textContent=card.preview?'Teszt':String(seasonNumber(card.season));
   $('detail-id').textContent=card.preview?'—':String(card.id);
@@ -202,21 +207,24 @@ function selectCard(card) {
   for(const node of $('card-gallery').children)node.setAttribute('aria-pressed',String(node.dataset.cardId===String(card.season??'preview')+':'+String(card.id)));
 }
 function renderCards() {
-  const q=getQuery('cards'), isPreview=cards.length===0&&!q;
-  let list=(isPreview?previews:cards).filter(c=>(q||cardSeason.value==='all'||c.preview||String(c.season)===cardSeason.value)&&(q||star.value==='all'||String(c.stars)===star.value)&&(!q||normalize(c.name).includes(q)||normalize(c.id).includes(q)));
+  renderCommunity();
+  const q=getQuery('cards');
+  let list=cards.filter(c=>(q||cardSeason.value==='all'||c.preview||String(c.season)===cardSeason.value)&&(q||star.value==='all'||String(c.stars)===star.value)&&(!q||(!c.hidden&&(normalize(c.name).includes(q)||normalize(c.id).includes(q)))));
   if(sort.value==='high')list.sort((a,b)=>b.stars-a.stars);
   if(sort.value==='low')list.sort((a,b)=>a.stars-b.stars);
   if(sort.value==='name')list.sort((a,b)=>String(a.name).localeCompare(String(b.name),'hu'));
   const gallery=$('card-gallery');
-  gallery.replaceChildren(...list.map(c=>{const node=makeCard(c);node.dataset.cardId=String(c.season??'preview')+':'+String(c.id);return node}));
-  $('gallery-status').textContent=isPreview?'':list.length?list.length+' kártya':cards.length?'Nincs találat.':'A kártyaadatbázis még nincs bekötve.';
-  if(list.length){selectCard(list.includes(selected)?selected:list[0])}
+  gallery.replaceChildren(...list.map(c=>{const node=makeCard(c);if(!c.hidden)node.dataset.cardId=String(c.season??'preview')+':'+String(c.id);return node}));
+  $('gallery-status').textContent=list.length?list.length+' kártya':cards.length?'Nincs találat.':'A katalógus betöltése…';
+  const choice=list.includes(selected)?selected:list.find(c=>!c.hidden);
+  if(choice)selectCard(choice);
   else {selected=null;$('detail-card').replaceChildren();$('detail-name').textContent='Nincs kiválasztott kártya';$('detail-description').textContent='';for(const id of ['detail-rarity','detail-season','detail-id','detail-drop'])$(id).textContent='—'}
 }
 function rankSeason(season,key){
   return collectors.filter(c=>c.season===season).sort((a,b)=>(Number(b[key])||0)-(Number(a[key])||0)||String(a.name).localeCompare(String(b.name),'hu')).map((c,i)=>({c,rank:i+1}));
 }
 function renderLeaders(){
+  renderBoard();
   const q=getQuery('users'), key=$('leader-sort').value, chosen=Number(leaderSeason.value);
   const ranked=q?seasons.flatMap(season=>rankSeason(season,key)):rankSeason(chosen,key);
   // Cap the displayed leaderboard, not the underlying collector data.
@@ -265,8 +273,7 @@ function renderArchiveSummary(ranks){
 }
 initSeasons();renderCards();renderLeaders();renderArchiveSummary();
 
-/* Read-only live catalog, with static fallback and a 120-second in-memory cache.
-   No live collection fetch until the StreamElements integration is configured. */
+// Only use a server-filtered catalog.
 let catalogFetchedAt=0,catalogLoading=false,catalogSignature=null;
 const localImagePath=(entry,c)=>entry&&entry.source===c.source_image&&/^\/gacha\/assets\/cards\/season-\d+\/\d{3}\.webp$/.test(entry.path)?entry.path:null;
 async function refreshPublicCatalog(){
@@ -275,20 +282,27 @@ async function refreshPublicCatalog(){
  catalogLoading=true;
  try{
   const read=async path=>{const r=await fetch(cfg.url+'/rest/v1/'+path,{headers:{apikey:cfg.publishableKey},signal:AbortSignal.timeout(8000),cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');return r.json();};
-  const [ss,cc,manifest,ranks]=await Promise.all([read('gacha_seasons?select=season,title,status&order=season.asc'),read('gacha_cards?select=season,card_id,name,stars,weight,source_image,image_path,thumbnail_path&active=eq.true&order=season.asc,card_id.asc&limit=1000'),fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000),cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),read('gacha_public_rankings?select=season,username,display_name,total,unique_cards,completion,rank,stars1,stars2,stars3,stars4,stars5,stars6&order=season.asc,rank.asc&limit=1000').catch(()=>null)]);
-  if(!Array.isArray(ss)||!Array.isArray(cc)||!ss.length||cc.length>=1000||!cc.length)throw Error('Incomplete catalog');
-  const signature=JSON.stringify([ss,cc,manifest,ranks]);
+  const [ss,manifest,ranks]=await Promise.all([read('rpc/discovery_catalog'),fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000),cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),read('gacha_public_rankings?select=season,username,display_name,total,unique_cards,completion,rank,stars1,stars2,stars3,stars4,stars5,stars6&order=season.asc,rank.asc&limit=1000').catch(()=>null)]);
+  if(!Array.isArray(ss)||!ss.length)throw Error('Incomplete catalog');
+  const signature=JSON.stringify([ss,manifest,ranks]);
   if(signature===catalogSignature){catalogFetchedAt=Date.now();return;}
-  const sums=new Map();for(const c of cc)sums.set(c.season,(sums.get(c.season)||0)+Number(c.weight));
-  const next=cc.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),image:localImagePath(manifest?.cards?.[c.season+':'+String(c.card_id).padStart(3,'0')],c)||c.image_path||c.source_image,thumbnail:c.thumbnail_path||null,dropChance:sums.get(c.season)?Number(c.weight)/sums.get(c.season)*100:0}));
-  if(next.some(c=>!c.image||!Number.isInteger(c.stars)||!Number.isFinite(c.dropChance)))throw Error('Invalid catalog');
+  const next=ss.flatMap(s=>s.cards.map(c=>{
+    const base={season:s.season,stars:c.stars};
+    if(c.hidden)return {...base,hidden:true,name:'Undiscovered'};
+    const id=String(c.card_id).padStart(3,'0');
+    return {...base,id,name:c.name,found:c.found,kind:c.kind,at:c.at,first:c.first,
+      image:localImagePath(manifest?.cards?.[s.season+':'+id],c)||c.image_path||c.source_image,
+      thumbnail:c.thumbnail_path||null,dropChance:Number(c.chance)};
+  }));
+  if(next.some(c=>!Number.isInteger(c.stars)||(!c.hidden&&(!c.image||!Number.isFinite(c.dropChance)))))throw Error('Invalid catalog');
+  discovery=new Map(ss.map(s=>[s.season,s]));
   const oldCard=cardSeason.value,oldLeader=leaderSeason.value,oldSelected=selected,firstLoad=!catalogFetchedAt;
   if(Array.isArray(ranks)&&ranks.length<1000)collectors.splice(0,collectors.length,...ranks.map(r=>({id:r.username,name:r.display_name,season:r.season,total:Number(r.total),unique:Number(r.unique_cards),completion:Number(r.completion),rank:Number(r.rank),rarity:[r.stars1,r.stars2,r.stars3,r.stars4,r.stars5,r.stars6].map(Number)})));
   cards.splice(0,cards.length,...next);seasons.splice(0,seasons.length,...ss.map(s=>s.season));
   initSeasons();if(oldCard==='all'||seasons.includes(Number(oldCard)))cardSeason.value=oldCard;if(!firstLoad&&seasons.includes(Number(oldLeader)))leaderSeason.value=oldLeader;else if(ss.some(s=>s.status==='active'))leaderSeason.value=String(ss.find(s=>s.status==='active').season);
   selected=oldSelected?cards.find(c=>c.season===oldSelected.season&&c.id===oldSelected.id)||null:null;
   renderCards();renderLeaders();renderArchiveSummary(ranks);catalogSignature=signature;catalogFetchedAt=Date.now();
- }catch{/* Keep the last known catalog. Never replace it with an empty result. */}finally{catalogLoading=false;}
+ }catch{if(!catalogFetchedAt)$('gallery-status').textContent='A katalógus nem érhető el. Automatikusan újrapróbáljuk.';}finally{catalogLoading=false;}
 }
 refreshPublicCatalog();
 function pollPublicCatalog(){if(!document.hidden)refreshPublicCatalog();}
@@ -296,4 +310,66 @@ setInterval(pollPublicCatalog,30000);
 document.addEventListener('visibilitychange',pollPublicCatalog);
 window.addEventListener('focus',pollPublicCatalog);
 
-fetch('/gacha/assets/cards/manifest.json',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():null).then(m=>{if(!m?.cards)return;let changed=false;for(const c of cards){const entry=m.cards[c.season+':'+c.id];const path=localImagePath(entry,{source_image:c.image});if(path){c.image=path;changed=true;}}if(changed)renderCards();}).catch(()=>{});
+function backupArt(img,card){
+  img.addEventListener('error',async()=>{
+    const cfg=window.GACHA_ADMIN_CONFIG;
+    try{
+      const response=await fetch(cfg.url+'/rest/v1/rpc/discovery_art?p_season='+card.season+'&p_card='+Number(card.id),
+        {headers:{apikey:cfg.publishableKey},cache:'no-store',signal:AbortSignal.timeout(8000)});
+      const data=response.ok&&await response.json();
+      if(data)img.src='data:image/webp;base64,'+data.replace(/\s/g,'');
+    }catch{/* Leave the card name visible if both sources fail. */}
+  },{once:true});
+}
+function dateOf(card){
+  return new Date(card.at).toLocaleString('hu-HU',{dateStyle:'short',timeStyle:'short'});
+}
+function renderCommunity(){
+  const target=$('community'), open=target.querySelector('details')?.open;
+  target.replaceChildren();target.hidden=true;
+  const rows=[...discovery.values()];
+  const s=cardSeason.value==='all'?(rows.find(r=>r.status==='active')||rows.at(-1)):discovery.get(Number(cardSeason.value));
+  if(!s?.settings)return;
+  const items=cards.filter(c=>c.season===s.season),found=items.filter(c=>c.found);
+  if(s.settings.progress){
+    const percent=items.length?100*found.length/items.length:0;
+    const line=element('div','discovery-line');
+    line.append(element('strong','',found.length+' / '+items.length+' Cards Discovered'),
+      element('span','',(items.length-found.length)+' felfedezetlen · '+Number(percent.toFixed(1))+'%'));
+    const track=element('div','discovery-track'),fill=element('i');
+    fill.style.width=percent+'%';track.append(fill);
+    const tags=element('div','discovery-tags');
+    for(const n of [...new Set(items.map(c=>c.stars))].sort()){
+      tags.append(element('span','',n+'★  '+found.filter(c=>c.stars===n).length+'/'+items.filter(c=>c.stars===n).length));
+    }
+    target.append(element('h3','','Community Discovery · Season '+seasonNumber(s.season)),line,track,tags);
+  }
+  if(s.settings.recent){
+    const recent=found.filter(c=>c.at).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,5);
+    const panel=element('details');panel.open=open??true;
+    panel.append(element('summary','','Recent Discoveries · Season '+seasonNumber(s.season)));
+    if(!recent.length)panel.append(element('small','','Még nincs új felfedezés.'));
+    for(const c of recent){
+      const row=element('div','discovery-row'),img=element('img'),label=element('div','',c.name+' · '+c.stars+'★');
+      img.alt='';img.loading='lazy';backupArt(img,c);img.src=c.thumbnail||c.image;
+      label.append(element('small','',(c.first?c.first+' · ':'')+(c.kind==='snapshot'?'Első észlelés · ':'')+dateOf(c)));
+      row.append(img,label);panel.append(row);
+    }
+    target.append(panel);
+  }
+  target.hidden=!target.childElementCount;
+}
+function renderBoard(){
+  const target=$('discovery-board'),s=discovery.get(Number(leaderSeason.value));
+  target.replaceChildren();target.hidden=!s?.settings?.board;
+  if(target.hidden)return;
+  target.append(element('h3','','Discovery Leaderboard'));
+  const list=element('ol');
+  for(const entry of s.leaders){
+    const item=element('li','',entry.name+' · '+entry.total);
+    item.value=entry.rank;
+    item.append(element('small','',Object.entries(entry.rarity).map(([n,count])=>n+'★ × '+count).join(' · ')));
+    list.append(item);
+  }
+  target.append(list.children.length?list:element('small','','Még nincs igazolt első nyitás.'));
+}

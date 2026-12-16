@@ -48,7 +48,12 @@ def main():
         print("No active season; keeping all archived images.")
         return
     season_id = int(seasons[0]["season"])
-    records = read_api(f"gacha_cards?season=eq.{season_id}&active=eq.true&select=season,card_id,source_image&order=card_id.asc")
+    # Manual reveals and disabling the feature are reversible. Never commit those assets.
+    season = next(s for s in read_api("rpc/discovery_catalog") if s["season"] == season_id)
+    records = [dict(c, season=season_id) for c in season["cards"] if c.get("found")]
+    if not records:
+        print("No confirmed public discoveries to archive.")
+        return
     catalog = {"cards": [{"season": c["season"], "id": c["card_id"], "image": c["source_image"]} for c in records]}
     previous = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"cards": {}}
     entries = dict(previous.get("cards", {}))

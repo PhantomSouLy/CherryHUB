@@ -14,15 +14,16 @@ async function api(path,token,options={}){
   if(!res.ok){const err=Error('Request rejected');err.status=res.status;throw err;}
   const body=await res.text();return body?JSON.parse(body):null;
 }
-function lock(message){session=null;seasonStatus=null;$('auto-checked').textContent='';$('bridge-health').textContent='Állapot lekérése…';$('season-catalog-text').value='';$('season-catalog-file').value='';$('season-message').textContent='';$('final-backups').replaceChildren();$('pause-confirm').checked=false;$('reset-confirm').checked=false;$('auto-code').value='';$('auto-code').type='password';$('auto-copy').disabled=true;$('auto-status').textContent='';$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
+function lock(message){clearDiscovery();session=null;seasonStatus=null;$('auto-checked').textContent='';$('bridge-health').textContent='Állapot lekérése…';$('season-catalog-text').value='';$('season-catalog-file').value='';$('season-message').textContent='';$('final-backups').replaceChildren();$('pause-confirm').checked=false;$('reset-confirm').checked=false;$('auto-code').value='';$('auto-code').type='password';$('auto-copy').disabled=true;$('auto-status').textContent='';$('bridge-code').value='';$('bridge-copy').disabled=true;$('bridge-status').textContent='';$('collection-file').value='';$('import-collections').disabled=true;$('collection-status').textContent='';cards=[];activeSeason=null;latestBackup=null;$('backup').disabled=true;$('download').disabled=true;$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';loginStatus.textContent=message;}
 async function show(data){
   const token=data.access_token;
   const seasons=await api('/rest/v1/gacha_seasons?status=in.(active,draft)&select=season,title,last_sync_at,status&order=season.desc',token);
   const s=seasons.find(x=>x.status==='active')||seasons.find(x=>x.status==='draft');if(!s)throw Error('No active season');
   const records=await api('/rest/v1/gacha_cards?season=eq.'+s.season+'&select=*&order=card_id.asc',token);
   const weight=records.filter(c=>c.active).reduce((sum,c)=>sum+Number(c.weight),0);
-  cards=records.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),active:c.active,image:c.image_path||c.source_image,dropChance:c.active&&weight?Number(c.weight)/weight*100:0}));
+  cards=records.map(c=>({id:String(c.card_id).padStart(3,'0'),name:c.name,season:c.season,stars:c.stars,weight:Number(c.weight),active:c.active,source:c.source_image,image:c.image_path||c.source_image,dropChance:c.active&&weight?Number(c.weight)/weight*100:0}));
   const backups=await api('/rest/v1/gacha_backups?season=eq.'+s.season+'&select=id,created_at&order=created_at.desc&limit=1',token);
+  clearDiscovery();
   session=data;activeSeason=s.season;seasonStatus=s.status;latestBackup=backups[0]||null;
   $('active-season').textContent=seasonLabel(s.season)+(s.status==='draft'?' · Előkészítés':'');
   $('sync-time').textContent=s.last_sync_at?new Date(s.last_sync_at).toLocaleString('hu-HU'):'Még nem szinkronizált';
@@ -31,6 +32,7 @@ async function show(data){
   $('backup').disabled=s.status!=='active';$('download').disabled=!latestBackup;
   $('backup-status').textContent=latestBackup?'Utolsó adatbázismentés: '+new Date(latestBackup.created_at).toLocaleString('hu-HU'):'Még nincs adatbázismentés.';
   $('login').hidden=true;$('dashboard').hidden=false;
+  loadDiscovery(data,s);
   refreshAutoStatus().catch(()=>{});renderSeasonManager(s);refreshFinalBackups().catch(()=>{$('final-backups').textContent='A végleges mentések listája nem elérhető.';});
 }
 async function authorize(data){
@@ -86,8 +88,10 @@ $('verify-images').addEventListener('click',async()=>{
  try{
   const res=await fetch('/gacha/assets/cards/manifest.json',{cache:'no-store'});if(!res.ok)throw Error('Még nincs publikált képmanifest.');
   const manifest=await res.json();const active=cards.filter(c=>c.active);let ok=0,bytes=0;
-  for(let i=0;i<active.length;i+=6){await Promise.all(active.slice(i,i+6).map(async c=>{const e=manifest.cards?.[c.season+':'+c.id];if(!e||!/^\/gacha\/assets\/cards\/season-\d+\/\d{3}\.webp$/.test(e.path))return;try{const r=await fetch(e.path,{method:'HEAD',cache:'no-store'});if(r.ok&&r.headers.get('content-type')?.includes('image/webp')){ok++;bytes+=Number(e.bytes)||0;}}catch{}}));}
-  if(session===current)status.textContent=ok+'/'+active.length+' kép elérhető · '+(bytes/1024/1024).toFixed(2)+' MB';
+  const report=await discCall(current.access_token,activeSeason,'read').catch(()=>null);
+  const privateIds=new Set(report?.private_images||[]);
+  for(let i=0;i<active.length;i+=6){await Promise.all(active.slice(i,i+6).map(async c=>{if(privateIds.has(Number(c.id))){ok++;return;}const e=manifest.cards?.[c.season+':'+c.id];if(!e||!/^\/gacha\/assets\/cards\/season-\d+\/\d{3}\.webp$/.test(e.path))return;try{const r=await fetch(e.path,{method:'HEAD',cache:'no-store'});if(r.ok&&r.headers.get('content-type')?.includes('image/webp')){ok++;bytes+=Number(e.bytes)||0;}}catch{}}));}
+  if(session===current)status.textContent=ok+'/'+active.length+' kép elérhető · Privát: '+privateIds.size+' · Nyilvános: '+(bytes/1024/1024).toFixed(2)+' MB';
  }catch(e){if(session===current)status.textContent=e.message||'Képek nem elérhetők.';}finally{$('verify-images').disabled=false;}
 });
 
@@ -196,7 +200,7 @@ $('auto-disable').addEventListener('click',async()=>{
  try{await authorize(current);if(session!==current)return;await api('/rest/v1/rpc/gacha_auto_disable',current.access_token,{method:'POST',body:JSON.stringify({p_season:activeSeason})});if(session!==current)return;$('auto-code').value='';$('auto-copy').disabled=true;await refreshAutoStatus();}catch{$('auto-status').textContent='Leállítás sikertelen.';}
 });
 
-const seasonErrors={fresh_sync_required:'Először készíts friss, sikeres StreamElements mentést (15 percen belüli).',matching_raw_snapshot_required:'A legutóbbi nyers mentés nem egyezik a kollekciókkal. Szinkronizálj újra.',image_archive_incomplete:'Hiányzik legalább egy archivált kép. Futtasd a GitHub képkonvertálót.',image_manifest_missing:'A GitHub képmanifest nem elérhető.',season_number_already_used_or_not_forward:'Csak új, nagyobb szezon szám adható meg.',invalid_new_season:'Érvénytelen szezon szám vagy név.',empty_collection:'Üres szezon nem zárható le.',catalog_required:'Előbb importáld az új kártyakatalógust.',invalid_card:'Érvénytelen kártyaadat.',invalid_catalog_size:'1–51 kártya szükséges.',no_drawable_cards:'Legalább egy sorsolható kártya kell.',draft_required:'A szezon már nem előkészítés alatt áll.',operation_rejected:'A szerver elutasította a műveletet. Nem történt részleges szezonváltás.'};
+const seasonErrors={fresh_sync_required:'Először készíts friss, sikeres StreamElements mentést (15 percen belüli).',matching_raw_snapshot_required:'A legutóbbi nyers mentés nem egyezik a kollekciókkal. Szinkronizálj újra.',image_archive_incomplete:'Hiányzik legalább egy archivált kép. Indíts privát WebP-mentést.',image_manifest_missing:'A GitHub képmanifest nem elérhető.',season_number_already_used_or_not_forward:'Csak új, nagyobb szezon szám adható meg.',invalid_new_season:'Érvénytelen szezon szám vagy név.',empty_collection:'Üres szezon nem zárható le.',catalog_required:'Előbb importáld az új kártyakatalógust.',invalid_card:'Érvénytelen kártyaadat.',invalid_catalog_size:'1–51 kártya szükséges.',no_drawable_cards:'Legalább egy sorsolható kártya kell.',draft_required:'A szezon már nem előkészítés alatt áll.',operation_rejected:'A szerver elutasította a műveletet. Nem történt részleges szezonváltás.'};
 function renderSeasonManager(s){
  const draft=s.status==='draft';
  $('season-state').textContent=seasonLabel(s.season)+' · '+s.title+' · '+(draft?'Előkészítés':'Aktív');
@@ -280,3 +284,95 @@ $('season-activate').addEventListener('click',()=>runSeasonAction('season-activa
  status.textContent='Season '+r.season+' aktív. Generálj új Auto Sync Key-t; a képek archiválásához indítsd a GitHub képkonvertálót.';
  await show(current);
 }));
+
+const discLabels={
+  enabled:'Enable Community Discovery',progress:'Show Discovery Progress',
+  show_first:'Show First Discoverer',recent:'Show Recent Discoveries',
+  board:'Show Discovery Leaderboard',reveal_end:'Reveal Cards on Season End'
+};
+function clearDiscovery(){
+  $('disc-controls').disabled=true;
+  $('disc-key').value='';
+  $('disc-card').replaceChildren();
+  $('disc-options').replaceChildren();
+  $('disc-state').textContent='';
+}
+function discCall(token,season,action,data={}){
+  return api('/rest/v1/rpc/discovery_admin',token,{method:'POST',
+    body:JSON.stringify({p_season:season,p_action:action,p_data:data})});
+}
+function showStats(r){
+  $('disc-state').textContent='Season '+seasonNumber(r.season)+' (ID '+r.season+') · '+r.found+'/'+r.total+' · '+r.percent+
+    '% · Kézi felfedés: '+r.manual.length+' · Privát képek: '+r.private_images.length;
+}
+async function loadDiscovery(current,s){
+  if(s.status!=='active'){$('disc-state').textContent='Az aktiválás után elérhető.';return;}
+  try{
+    const r=await discCall(current.access_token,s.season,'read');
+    if(current!==session||activeSeason!==s.season)return;
+    for(const [key,title] of Object.entries(discLabels)){
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='checkbox';input.id='disc-'+key;input.checked=r.settings[key];
+      label.append(input,title);$('disc-options').append(label);
+    }
+    for(const c of cards.filter(c=>c.active))$('disc-card').add(new Option(c.id+' · '+c.name,c.id));
+    showStats(r);$('disc-controls').disabled=false;
+  }catch{if(session===current)$('disc-state').textContent='A Discovery szolgáltatás nem érhető el.';}
+}
+async function privateWebp(card){
+  const res=await fetch(card.source,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)throw Error('Image unavailable');
+  const bitmap=await createImageBitmap(await res.blob());
+  const scale=Math.min(1,384/bitmap.width,512/bitmap.height);
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  const url=canvas.toDataURL('image/webp',0.85);
+  if(!url.startsWith('data:image/webp;base64,'))throw Error('WebP required');
+  return url.split(',')[1];
+}
+$('disc-copy').onclick=async()=>{
+  if(!$('disc-key').value)return;
+  try{await navigator.clipboard.writeText($('disc-key').value);$('disc-state').textContent='Kulcs másolva.';}
+  catch{$('disc-key').select();}
+};
+$('disc-controls').addEventListener('click',e=>{
+  const button=e.target.closest('button[data-action]');
+  if(!button||$('disc-controls').disabled)return;
+  const action=button.dataset.action,season=activeSeason,card=$('disc-card');
+  const label=button.textContent+(action==='reveal'?' · '+card.selectedOptions[0]?.text:'');
+  if(!['recalculate','export'].includes(action)&&!confirm(seasonLabel(season)+' · '+label+'?'+
+    (action==='key'?' A régi eseménykulcs érvényét veszti.':'')+
+    (action==='settings'&&!$('disc-enabled').checked?' Minden lap látható lesz.':'')))return;
+  const data=Object.fromEntries(Object.keys(discLabels).map(k=>[k,$('disc-'+k).checked]));
+  data.id=Number(card.value);
+  adminAction(async(token,current)=>{
+    if(season!==activeSeason||$('disc-controls').disabled)return;
+    const valid=()=>session===current&&season===activeSeason;
+    $('disc-controls').disabled=true;
+    try{
+      let result;
+      if(action==='archive'){
+        result=await discCall(token,season,'read');
+        for(const c of cards.filter(c=>c.active&&!result.private_images.includes(Number(c.id)))){
+          if(!valid())return;
+          $('disc-state').textContent='Privát mentés · '+c.id;
+          const webp=await privateWebp(c);
+          if(!valid())return;
+          result=await discCall(token,season,action,{id:Number(c.id),source:c.source,webp});
+        }
+      }else result=await discCall(token,season,action,data);
+      if(!valid())return;
+      if(action==='key'){
+        $('disc-key').value=result.key;
+        $('disc-state').textContent='Másold ki az új kulcsot most. Belső Season ID '+season;
+        return;
+      }
+      if(action==='disable_key')$('disc-key').value='';
+      if(action==='export')downloadJson(result,'discovery-season-'+seasonNumber(season)+'.json');
+      showStats(result);
+    }catch{if(valid())$('disc-state').textContent='A művelet nem sikerült. A már mentett képek megmaradtak. Próbáld újra.';}
+    finally{if(valid())$('disc-controls').disabled=false;}
+  });
+});

@@ -1,0 +1,25 @@
+#community,#discovery-board,#discovery-admin{min-width:0;overflow-wrap:anywhere;font-size:.86rem}
+#community,#discovery-board{margin:12px 0;padding:12px;border:1px solid #cc729b55;border-radius:14px;background:#d87cac0d}
+#community h3,#discovery-board h3{margin:0 0 6px;font-size:1rem}
+.discovery-line,.discovery-tags,.discovery-actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.discovery-line{justify-content:space-between}
+.discovery-tags span{font-variant-numeric:tabular-nums;border:1px solid #cc729b44;padding:3px 7px;border-radius:9px}
+.discovery-track{height:8px;border-radius:8px;background:#bb779433;margin:8px 0 10px;overflow:hidden}
+.discovery-track i{height:100%;display:block;background:linear-gradient(90deg,#d85588,#ef96ab,#a66ce3);border-radius:8px}
+@media(prefers-reduced-motion:no-preference){.discovery-track i{animation:bloom-in .45s ease-out;transform-origin:left}@keyframes bloom-in{from{transform:scaleX(0)}}}
+#community details{margin-top:10px}
+#community summary{cursor:pointer;font-weight:bold}
+.discovery-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid #cc729b33}
+.discovery-row img{width:32px;height:44px;object-fit:cover;border-radius:5px}
+.discovery-row small,#discovery-board small{display:block;opacity:.85}
+#discovery-board ol{padding-left:22px;max-height:18rem;overflow:auto}
+#discovery-board li{margin:8px 0}
+.gacha-card.unknown{cursor:default}
+.unknown .card-frame{touch-action:auto}
+.unknown .card-window{display:grid;place-items:center;background:radial-gradient(ellipse,#44334e,#1e1928 85%);color:var(--frame-edge);font-size:clamp(2rem,5vw,4rem);font-weight:900;text-shadow:0 0 14px var(--frame)}
+#discovery-admin fieldset{border:0;padding:0;min-width:0;margin:12px 0}
+#discovery-admin label{display:flex;gap:8px;align-items:center}
+#discovery-admin input[type=checkbox]{width:17px;height:17px;flex-shrink:0;accent-color:#b43770}
+#discovery-admin :is(button,input,select){max-width:100%;white-space:normal;height:auto}
+#discovery-admin .discovery-actions{margin-top:10px}
+#discovery-admin output{display:block;margin:10px 0}

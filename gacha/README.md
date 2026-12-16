@@ -1,3 +1,5 @@
+> A jelenlegi fejlesztői ág dokumentációja és telepítési sorrendje a [Community Discovery leírásban](COMMUNITY-DISCOVERY.md) található. Az alábbi korábbi állapotleírás archív.
+
 # Gacha Archive – UI / rarity foundation
 Standalone static page at /gacha/. Season 1 is the first public archive (internal source season ID 3). Public season labels are source ID minus 2, including future seasons. Database keys, raw backups and image manifest paths intentionally keep their original source IDs. No homepage changes, credentials, Supabase calls or StreamElements integration.
 - catalog.js: empty real card and collector arrays. Public safe records only.

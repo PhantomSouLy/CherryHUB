@@ -1,3 +1,5 @@
+> A jelenlegi fejlesztői ág dokumentációja és telepítési sorrendje a [Community Discovery leírásban](../COMMUNITY-DISCOVERY.md) található. Az alábbi korábbi állapotleírás archív.
+
 # Gacha Admin
 Dedicated HappyCherryChan Supabase project configured. Login alias admin maps to the confirmed Auth account; password is managed in Supabase, never in GitHub. Admin authorization is checked with a server-side RLS allowlist. Sessions are memory-only. Manual database backup is an authenticated RPC; its scope is database_only, not a StreamElements backup. No live collectors have been imported. StreamElements sync, automatic backups, season finalization and WebP image import are still pending. Public catalog fetch uses a 120s in-memory cache and static fallback. No service role key or widget credentials in client files.
 
