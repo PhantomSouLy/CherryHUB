@@ -38,7 +38,7 @@ for(const width of [375,1440])test('gallery logic with simulated media query '+w
   const season={season:4,status:'active',cards:empty,leaders:[],settings:{progress:true,recent:true,board:true}};
   const env=vm.createContext({document:{getElementById:get,createElement:t=>new Node(t),documentElement:new Node('html'),
     querySelector(){},querySelectorAll:()=>[],addEventListener(){}},
-    matchMedia:q=>({matches:width<760&&q.includes('max-width')}),window:{addEventListener(){},GACHA_ADMIN_CONFIG:{url:'mock',publishableKey:'mock'}},
+    matchMedia:q=>({matches:width<760&&q.includes('max-width')}),window:{scrollTo(){},addEventListener(){},GACHA_ADMIN_CONFIG:{url:'mock',publishableKey:'mock'}},
     location:{hash:'#cards'},setInterval(){},AbortSignal,fetch:async url=>({ok:true,json:async()=>url.endsWith('discovery_catalog')?[season]:[]})});
   vm.runInContext(read('gacha/gacha.js'),env);
   await new Promise(resolve=>setImmediate(resolve));
@@ -52,7 +52,14 @@ for(const width of [375,1440])test('gallery logic with simulated media query '+w
   season.leaders=[{name:'Cherry',rank:1,total:1,rarity:{1:1}}];
   await refresh();
   assert.match(panel.text,/100%/);assert.match(get('detail-description').text,/Cherry/);
-  assert.equal(panel.querySelector('details').children.length,6);
+  assert.equal(get('disc-recent').children.length,6);
+  vm.runInContext("location.hash='#discovery';renderView()",env);
+  assert.equal(get('view-discovery').hidden,false);
+  assert.equal(get('view-cards').hidden,true);
+  assert.equal(get('page-title').textContent,'Kártya felfedezés');
+  assert.equal(get('discovery-board').querySelector('ol').children[0].dataset.place,'1');
+  vm.runInContext("location.hash='#cards';renderView()",env);
+  assert.equal(get('view-discovery').hidden,true);
   assert.match(get('discovery-board').text,/Cherry/);
   get('star-filter').value='5';vm.runInContext('renderCards()',env);
   assert.equal(gallery.children.length,1);

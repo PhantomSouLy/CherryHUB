@@ -19,7 +19,7 @@
 // Archive season numbering starts at 1; retain source IDs for storage and imports.
 const seasonNumber = id => Number(id) - 2;
 const seasonLabel = id => 'Season ' + seasonNumber(id) + (seasonNumber(id)===1?' · Autumn Edition':'');
-const pages = {cards:'Card Database',seasons:'Seasons',leaderboard:'Leaderboard',collectors:'Collectors'};
+const pages = {discovery:'Kártya felfedezés',cards:'Card Database',seasons:'Seasons',leaderboard:'Leaderboard',collectors:'Collectors'};
 let lastView = null;
 const mobileLayout = matchMedia('(max-width:760px)');
 function setMobileSearch(open){
@@ -207,7 +207,7 @@ function selectCard(card) {
   for(const node of $('card-gallery').children)node.setAttribute('aria-pressed',String(node.dataset.cardId===String(card.season??'preview')+':'+String(card.id)));
 }
 function renderCards() {
-  renderCommunity();
+
   const q=getQuery('cards');
   let list=cards.filter(c=>(q||cardSeason.value==='all'||c.preview||String(c.season)===cardSeason.value)&&(q||star.value==='all'||String(c.stars)===star.value)&&(!q||(!c.hidden&&(normalize(c.name).includes(q)||normalize(c.id).includes(q)))));
   if(sort.value==='high')list.sort((a,b)=>b.stars-a.stars);
@@ -224,7 +224,7 @@ function rankSeason(season,key){
   return collectors.filter(c=>c.season===season).sort((a,b)=>(Number(b[key])||0)-(Number(a[key])||0)||String(a.name).localeCompare(String(b.name),'hu')).map((c,i)=>({c,rank:i+1}));
 }
 function renderLeaders(){
-  renderBoard();
+
   const q=getQuery('users'), key=$('leader-sort').value, chosen=Number(leaderSeason.value);
   const ranked=q?seasons.flatMap(season=>rankSeason(season,key)):rankSeason(chosen,key);
   // Cap the displayed leaderboard, not the underlying collector data.
@@ -299,10 +299,11 @@ async function refreshPublicCatalog(){
   const oldCard=cardSeason.value,oldLeader=leaderSeason.value,oldSelected=selected,firstLoad=!catalogFetchedAt;
   if(Array.isArray(ranks)&&ranks.length<1000)collectors.splice(0,collectors.length,...ranks.map(r=>({id:r.username,name:r.display_name,season:r.season,total:Number(r.total),unique:Number(r.unique_cards),completion:Number(r.completion),rank:Number(r.rank),rarity:[r.stars1,r.stars2,r.stars3,r.stars4,r.stars5,r.stars6].map(Number)})));
   cards.splice(0,cards.length,...next);seasons.splice(0,seasons.length,...ss.map(s=>s.season));
+  populateDiscovery();
   initSeasons();if(oldCard==='all'||seasons.includes(Number(oldCard)))cardSeason.value=oldCard;if(!firstLoad&&seasons.includes(Number(oldLeader)))leaderSeason.value=oldLeader;else if(ss.some(s=>s.status==='active'))leaderSeason.value=String(ss.find(s=>s.status==='active').season);
   selected=oldSelected?cards.find(c=>c.season===oldSelected.season&&c.id===oldSelected.id)||null:null;
   renderCards();renderLeaders();renderArchiveSummary(ranks);catalogSignature=signature;catalogFetchedAt=Date.now();
- }catch{if(!catalogFetchedAt)$('gallery-status').textContent='A katalógus nem érhető el. Automatikusan újrapróbáljuk.';}finally{catalogLoading=false;}
+ }catch{if(!catalogFetchedAt)$('disc-message').textContent=$('gallery-status').textContent='A katalógus nem érhető el. Automatikusan újrapróbáljuk.';}finally{catalogLoading=false;}
 }
 refreshPublicCatalog();
 function pollPublicCatalog(){if(!document.hidden)refreshPublicCatalog();}
@@ -324,52 +325,78 @@ function backupArt(img,card){
 function dateOf(card){
   return new Date(card.at).toLocaleString('hu-HU',{dateStyle:'short',timeStyle:'short'});
 }
-function renderCommunity(){
-  const target=$('community'), open=target.querySelector('details')?.open;
-  target.replaceChildren();target.hidden=true;
-  const rows=[...discovery.values()];
-  const s=cardSeason.value==='all'?(rows.find(r=>r.status==='active')||rows.at(-1)):discovery.get(Number(cardSeason.value));
+function populateDiscovery(){
+  const select=$('discovery-season'),previous=Number(select.value);
+  const rows=[...discovery.values()].reverse();
+  const chosen=rows.find(s=>s.season===previous)||rows.find(s=>s.status==='active')||rows[0];
+  select.replaceChildren(...rows.map(s=>{
+    const option=element('option','',seasonNumber(s.season)+'. szezon'+(s.status==='active'?' · Aktív':''));
+    option.value=String(s.season);return option;
+  }));
+  select.value=String(chosen?.season??'');
+  renderDiscovery();
+}
+$('discovery-season').addEventListener('change',renderDiscovery);
+$('discovery-cards').addEventListener('click',()=>{
+  cardSeason.value=$('discovery-season').value||'all';
+  query.value='';star.value='all';mode.value='cards';query.placeholder='Kártyanév vagy azonosító…';
+  searchChanged();
+});
+function discTag(n,caption){
+  const tag=element('span','disc-tag'),star=element('b','',n+'★');
+  tag.dataset.tier=String(n);
+  tag.append(star,element('span','',caption));
+  return tag;
+}
+function renderDiscovery(){
+  const s=discovery.get(Number($('discovery-season').value));
+  const stats=$('community'),recent=$('disc-recent'),board=$('discovery-board'),message=$('disc-message');
+  for(const panel of [stats,recent,board]){panel.replaceChildren();panel.hidden=true}
+  message.hidden=false;
+  message.textContent='Ehhez a szezonhoz nincs nyilvános felfedezési statisztika.';
   if(!s?.settings)return;
   const items=cards.filter(c=>c.season===s.season),found=items.filter(c=>c.found);
   if(s.settings.progress){
+    stats.hidden=false;
     const percent=items.length?100*found.length/items.length:0;
     const line=element('div','discovery-line');
-    line.append(element('strong','',found.length+' / '+items.length+' felfedezett kártya'),
-      element('span','',(items.length-found.length)+' felfedezetlen · '+percent.toLocaleString('hu-HU',{maximumFractionDigits:1})+'%'));
+    line.append(element('h2','','Közösségi felfedezés'),element('strong','disc-percent',percent.toLocaleString('hu-HU',{maximumFractionDigits:1})+'%'));
     const track=element('div','discovery-track'),fill=element('i');
     fill.style.width=percent+'%';track.append(fill);
-    const tags=element('div','discovery-tags');
+    const tags=element('div','disc-tags');
     for(const n of [...new Set(items.map(c=>c.stars))].sort()){
-      tags.append(element('span','',n+'★  '+found.filter(c=>c.stars===n).length+'/'+items.filter(c=>c.stars===n).length));
+      tags.append(discTag(n,found.filter(c=>c.stars===n).length+' / '+items.filter(c=>c.stars===n).length));
     }
-    target.append(element('h3','','Közösségi felfedezés · '+seasonNumber(s.season)+'. szezon'),line,track,tags);
+    stats.append(line,element('div','disc-caption',found.length+' / '+items.length+' felfedezett kártya · '+(items.length-found.length)+' felfedezetlen'),track,tags);
   }
   if(s.settings.recent){
-    const recent=found.filter(c=>c.at).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,5);
-    const panel=element('details');panel.open=open??true;
-    panel.append(element('summary','','Legutóbbi felfedezések · '+seasonNumber(s.season)+'. szezon'));
-    if(!recent.length)panel.append(element('small','','Még nincs új felfedezés.'));
-    for(const c of recent){
-      const row=element('div','discovery-row'),img=element('img'),label=element('div','',c.name+' · '+c.stars+'★');
+    recent.hidden=false;
+    recent.append(element('h2','','Legutóbbi felfedezések'));
+    const latest=found.filter(c=>c.at).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,5);
+    if(!latest.length)recent.append(element('p','disc-caption','Még nincs új felfedezés.'));
+    for(const c of latest){
+      const row=element('div','discovery-row'),img=element('img'),label=element('div');
       img.alt='';img.loading='lazy';backupArt(img,c);img.src=c.thumbnail||c.image;
-      label.append(element('small','',(c.first?c.first+' · ':'')+(c.kind==='snapshot'?'Első észlelés · ':'')+dateOf(c)));
-      row.append(img,label);panel.append(row);
+      label.append(element('strong','',c.name),element('small','disc-caption',(c.first?c.first+' · ':'')+(c.kind==='snapshot'?'Első észlelés · ':'')+dateOf(c)));
+      row.append(img,label,discTag(c.stars,''));recent.append(row);
     }
-    target.append(panel);
   }
-  target.hidden=!target.childElementCount;
-}
-function renderBoard(){
-  const target=$('discovery-board'),s=discovery.get(Number(leaderSeason.value));
-  target.replaceChildren();target.hidden=!s?.settings?.board;
-  if(target.hidden)return;
-  target.append(element('h3','','Felfedezők ranglistája'));
-  const list=element('ol');
-  for(const entry of s.leaders){
-    const item=element('li','',entry.name+' · '+entry.total);
-    item.value=entry.rank;
-    item.append(element('small','',Object.entries(entry.rarity).map(([n,count])=>n+'★ × '+count).join(' · ')));
-    list.append(item);
+  if(s.settings.board){
+    board.hidden=false;
+    board.append(element('h2','','Felfedezők ranglistája'),element('p','disc-caption','Csak az igazolt első nyitások számítanak.'));
+    const list=element('ol','disc-list');
+    for(const entry of s.leaders||[]){
+      const row=element('li','disc-rank'),rank=element('span','disc-medal',String(entry.rank));
+      row.dataset.place=String(entry.rank);row.value=entry.rank;
+      rank.setAttribute('aria-label',entry.rank+'. hely');
+      const body=element('div','disc-player'),tags=element('div','disc-tags');
+      for(const [n,count] of Object.entries(entry.rarity))tags.append(discTag(n,'× '+count));
+      body.append(element('strong','',entry.name),tags);
+      const score=element('div','disc-score');
+      score.append(element('strong','',String(entry.total)),element('small','','kártya'));
+      row.append(rank,body,score);list.append(row);
+    }
+    board.append(list.children.length?list:element('p','disc-caption','Még nincs igazolt első nyitás.'));
   }
-  target.append(list.children.length?list:element('small','','Még nincs igazolt első nyitás.'));
+  message.hidden=!(stats.hidden&&recent.hidden&&board.hidden);
 }

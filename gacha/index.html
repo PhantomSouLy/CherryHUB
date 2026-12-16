@@ -15,9 +15,9 @@ try {
 } catch {}
 </script>
 <link rel="stylesheet" href="/gacha/gacha.css?v=8">
-<link rel="stylesheet" href="/gacha/discovery.css?v=1">
+<link rel="stylesheet" href="/gacha/discovery.css?v=2">
 <script defer src="/gacha/admin/config.js?v=2"></script>
-<script defer src="/gacha/gacha.js?v=15"></script>
+<script defer src="/gacha/gacha.js?v=16"></script>
 </head>
 <body>
 <a class="skip" href="#main">Ugrás a tartalomra</a>
@@ -28,6 +28,7 @@ try {
 <a href="#seasons" data-tab="seasons"><span aria-hidden="true">▤</span> Seasons</a>
 <a href="#leaderboard" data-tab="leaderboard"><span aria-hidden="true">♕</span> Leaderboard</a>
 <a href="#cards" data-tab="cards" aria-current="page"><span aria-hidden="true">▧</span> Card Database</a>
+<a href="#discovery" data-tab="discovery"><span aria-hidden="true">✧</span> Kártya felfedezés</a>
 <a href="#collectors" data-tab="collectors"><span aria-hidden="true">♙</span> Collectors</a>
 </nav>
 <div class="gacha-header-actions">
@@ -45,13 +46,13 @@ try {
 <form id="global-search" role="search"><label class="sr-only" for="search-mode">Keresés típusa</label><select id="search-mode"><option value="users">Felhasználó</option><option value="cards">Kártya</option></select><label class="search"><span aria-hidden="true">⌕</span><input id="global-query" type="search" placeholder="Twitch felhasználónév…" aria-label="Keresési kifejezés" maxlength="100" autocomplete="off"></label><button class="button" type="submit">Keresés</button></form>
 <p id="search-status" class="small muted" role="status"></p></section>
 <div class="overview">
-<section class="panel top-leader-panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Top Leaderboard</h2><a class="text-link" href="#leaderboard">Top 50 ›</a></div><label class="sr-only" for="leader-season">Ranglista szezonja</label><select id="leader-season" class="leader-season"><option value="3">Season 1 · Autumn Edition</option></select><div id="top-ranks" class="top-ranks" aria-label="Még nincs ranglista"><div><span class="medal gold">1</span><span>Hamarosan</span><span>—</span></div><div><span class="medal silver">2</span><span>Hamarosan</span><span>—</span></div><div><span class="medal bronze">3</span><span>Hamarosan</span><span>—</span></div></div><div id="discovery-board" hidden></div></section>
+<section class="panel top-leader-panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Top Leaderboard</h2><a class="text-link" href="#leaderboard">Top 50 ›</a></div><label class="sr-only" for="leader-season">Ranglista szezonja</label><select id="leader-season" class="leader-season"><option value="3">Season 1 · Autumn Edition</option></select><div id="top-ranks" class="top-ranks" aria-label="Még nincs ranglista"><div><span class="medal gold">1</span><span>Hamarosan</span><span>—</span></div><div><span class="medal silver">2</span><span>Hamarosan</span><span>—</span></div><div><span class="medal bronze">3</span><span>Hamarosan</span><span>—</span></div></div></section>
 <section class="panel archive-summary"><h2><span class="symbol" aria-hidden="true">❀</span> Overview</h2><div class="summary-metrics" aria-live="polite"><div><strong id="archive-card-count">—</strong><small>Összes kártya szám</small></div><div><strong id="archive-season-count">—</strong><small>Összes Season szám</small></div><div><strong id="archive-five-count">—</strong><small>Összes kinyitott 5★</small></div></div></section>
 </div>
 <section id="view-cards" class="view">
 <div class="database-layout">
 <section class="panel card-panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">▧</span> Card Database</h2><label class="sr-only" for="card-season">Kártyák szezonja</label><select id="card-season" class="card-season"><option value="all">Összes Season</option><option value="3">Season 1 · Autumn Edition</option></select></div>
-<div id="community" hidden></div>
+
 <div class="filters"><label class="sr-only" for="star-filter">Csillagszám</label><select id="star-filter"><option value="all">Összes</option><option value="1">★ 1</option><option value="2">★★ 2</option><option value="3">★★★ 3</option><option value="4">★★★★ 4</option><option value="5">★★★★★ 5</option><option value="6">★★★★★★ 6</option></select><select id="card-sort" aria-label="Rendezés"><option value="default">Alapértelmezett</option><option value="high">Csillag: 6 → 1</option><option value="low">Csillag: 1 → 6</option><option value="name">Név: A–Z</option></select></div>
 <div class="rarity-gallery" id="card-gallery" aria-label="Kártyák"></div>
 <p class="empty-message small muted" id="gallery-status" role="status"></p>
@@ -59,6 +60,19 @@ try {
 <aside class="panel detail-panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">▧</span> Card Detail</h2><button class="share-button" id="share" type="button" aria-label="Archívum megosztása" title="Archívum megosztása"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button></div>
 <div class="detail-body"><div id="detail-card" class="detail-card-slot"></div><div><h3 id="detail-name">Válassz egy kártyát</h3><p class="muted" id="detail-description"></p><dl><div><dt>Rarity</dt><dd id="detail-rarity">—</dd></div><div><dt>Season</dt><dd id="detail-season">—</dd></div><div><dt>Card ID</dt><dd id="detail-id">—</dd></div><div><dt>Drop esély</dt><dd id="detail-drop">—</dd></div></dl></div></div><p id="share-status" class="small" role="status"></p></aside>
 </div>
+</section>
+<section id="view-discovery" class="view" hidden>
+  <div class="disc-toolbar">
+    <label for="discovery-season">Szezon</label>
+    <select id="discovery-season"></select>
+    <a class="text-link" id="discovery-cards" href="#cards">Kártyák megtekintése ›</a>
+  </div>
+  <p class="panel" role="status" id="disc-message">A felfedezések betöltése…</p>
+  <section class="panel" id="community" hidden></section>
+  <div class="disc-layout">
+    <section class="panel" id="discovery-board" hidden></section>
+    <section class="panel" id="disc-recent" hidden></section>
+  </div>
 </section>
 <section id="view-seasons" class="view" hidden><section class="panel"><h2><span class="symbol" aria-hidden="true">▤</span> Seasons</h2><div id="season-list"></div></section></section>
 <section id="view-leaderboard" class="view" hidden><section class="panel"><div class="panel-heading"><h2><span class="symbol" aria-hidden="true">♕</span> Leaderboard</h2><span class="small muted" id="leader-count">Nincs importálva</span></div><div class="leader-controls"><label for="leader-sort" class="small muted">Rangsor:</label><select id="leader-sort"><option value="total">Összes kártya</option><option value="unique">Egyedi kártyák</option><option value="completion">Kollekció %</option></select></div><div class="table-wrap"><table><thead><tr><th>Helyezés</th><th>Felhasználó</th><th>Season</th><th>Összes kártya</th><th>Egyedi kártyák</th><th>Kollekció</th></tr></thead><tbody id="leader-rows"><tr><td colspan="6" class="table-empty">A szezon eredményei az adatmentés bekötése után jelennek meg.</td></tr></tbody></table></div></section></section>
